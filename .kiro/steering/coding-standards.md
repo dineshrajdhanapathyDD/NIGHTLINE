@@ -9,7 +9,7 @@ Follow the patterns already in the package you touch. Run the validation command
 ## Python (`backend/`)
 
 - Python 3.13. Virtual environment: `backend\.venv` (run `.\.venv\Scripts\python.exe` on Windows). No linter or formatter is configured; match the surrounding style (type hints, `from __future__ import annotations`, frozen dataclasses, `StrEnum`).
-- Standard library first. Runtime deps are only `boto3` and `strands-agents` (Sysop asset only). Do not add a package unless the stdlib cannot do the job, and say why.
+- Standard library first. Runtime deps are only `boto3` and `strands-agents` (Sysop asset only), plus a direct `mcp==2.3.0` pin for the optional local MCP adapter (`backend/mcp/server.py`; the same version `strands-agents` pulls in; not in any Lambda asset). Do not add a package unless the stdlib cannot do the job, and say why.
 - Import boto3 lazily inside factories (see `handlers/composition.py`). Nothing touches AWS at import time.
 - Errors: every client-visible failure is a `shared.errors.SafeError` with a catalog `ErrorCode`. Do not invent codes outside `CATALOG`; add an entry there if needed. Anything else is mapped to a generic 503 by `to_safe_error`. Never put exception text, keys, table names, or stack traces in a message.
 - Validation limits live in `models/validation.py` (title 3-120, content 1-5,000, question 1-1,000, keyword 2-100, report reason 10-500, page limits). Reuse them; do not repeat literals.

@@ -432,7 +432,7 @@ def test_ports_expose_no_scan():
 
 def test_dynamo_exact_entry_read_and_conditional_repair():
     client = boto3.client("dynamodb", region_name="us-west-2",
-                          aws_access_key_id="x", aws_secret_access_key="x")
+                          aws_access_key_id="testing", aws_secret_access_key="testing")
     repo = DynamoRepository(DynamoTable(client, "nightline-test-table"))
     key = SearchEntryKey("lambda", Board.CLOUD_LAB, _ts(1), _id(1))
     entry = SearchEntry("lambda", _id(1), Board.CLOUD_LAB, _id(1), _ts(1), 1, 2)

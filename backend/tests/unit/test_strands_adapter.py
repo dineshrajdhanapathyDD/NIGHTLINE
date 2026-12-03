@@ -20,6 +20,7 @@ from botocore.stub import Stubber
 
 from agents import strands_adapter as sa
 from agents.citations import ADVISORY_LABEL
+from agents.fallback import NO_MATCH_TEXT
 from agents.prompts import SYSTEM_INSTRUCTION
 from agents.strands_adapter import (AgentSpec, LivePlanner, LiveUnavailable, LiveUnavailableReason,
                                     live_ai_ready, model_fingerprint, strands_agent_factory,
@@ -138,7 +139,8 @@ def test_context_is_sent_as_untrusted_data() -> None:
     env = Env()
     factory, runs = scripted(lambda tools: json.dumps({"answer": "No matching information.",
                                                        "citations": []}))
-    env.planner(factory).plan("Summarize", {"boardId": "TECH_TALK"}, env.tools, env.budget())
+    with pytest.raises(LiveUnavailable):  # no tool call: ungrounded
+        env.planner(factory).plan("Summarize", {"boardId": "TECH_TALK"}, env.tools, env.budget())
     texts = [block["text"] for block in runs[0].prompt]
     assert any("request_context untrusted" in t and "TECH_TALK" in t for t in texts)
     assert "request_context" not in runs[0].spec.system_prompt
@@ -305,22 +307,113 @@ def test_live_window_is_measured_from_request_start() -> None:
     ticks = iter([100.0, 104.5])  # budget created at t=100; planner starts at t=104.5
     budget = ToolBudget(env.repo.work, monotonic=lambda: next(ticks, 104.5))
     factory, runs = scripted(lambda tools: json.dumps({"answer": "ok"}))
-    env.planner(factory).plan("hello there", None, env.tools, budget)
+    with pytest.raises(LiveUnavailable):  # no tool call: ungrounded
+        env.planner(factory).plan("hello there", None, env.tools, budget)
     assert runs[0].spec.timeout_seconds == pytest.approx(4.0)
+
+
+def _cite_recent(answer_text: str) -> Callable[[dict[str, Any]], str]:
+    def script(tools: dict[str, Any]) -> str:
+        _, text = tools["get_recent_posts"]({"limit": 1})
+        post = json.loads(text.split("\n")[1])["posts"][0]
+        return json.dumps({"answer": answer_text, "citations": [post["postId"]]})
+    return script
 
 
 def test_moderation_question_is_labeled_advisory() -> None:
     env = Env()
-    factory, _ = scripted(lambda tools: json.dumps({"answer": "It looks like ordinary discussion."}))
+    factory, _ = scripted(_cite_recent("It looks like ordinary discussion."))
     answer = env.planner(factory).plan("Should this post be flagged?", None, env.tools, env.budget())
     assert answer.answer.startswith(ADVISORY_LABEL)
 
 
 def test_answer_is_word_limited() -> None:
     env = Env()
-    factory, _ = scripted(lambda tools: json.dumps({"answer": "word " * 400}))
+    factory, _ = scripted(_cite_recent("word " * 400))
     answer = env.planner(factory).plan("hello there", None, env.tools, env.budget())
     assert len(answer.answer.split()) <= 180
+
+
+# ---------------------------------------------------------------- uncited live answers (H1, L1)
+
+INVENTED_ANSWER = "User bob99 posted that AWS Lambda costs 5 dollars per month on CLOUD_LAB."
+
+
+def test_uncited_answer_without_tool_calls_is_ungrounded() -> None:
+    env = Env()
+    factory, _ = scripted(lambda tools: json.dumps({"answer": INVENTED_ANSWER, "citations": []}))
+    with pytest.raises(LiveUnavailable) as err:
+        env.planner(factory).plan("What does Lambda cost?", None, env.tools, env.budget())
+    assert err.value.reason is LiveUnavailableReason.UNGROUNDED
+    assert err.value.reason.value == "LIVE_AI_UNGROUNDED"
+    assert env.tool_names == [] and err.value.grounding.posts == ()
+    assert INVENTED_ANSWER not in env.log.getvalue()
+
+
+def test_uncited_answer_after_only_failed_tool_calls_is_ungrounded() -> None:
+    env = Env()
+
+    def failed(tools: dict[str, Any]) -> str:
+        assert tools["get_thread"]({"threadId": "not-an-id"})[0] == "error"
+        return json.dumps({"answer": INVENTED_ANSWER})
+    factory, _ = scripted(failed)
+    with pytest.raises(LiveUnavailable) as err:
+        env.planner(factory).plan("What does Lambda cost?", None, env.tools, env.budget())
+    assert err.value.reason is LiveUnavailableReason.UNGROUNDED
+
+
+def test_uncited_answer_after_retrieval_becomes_canonical_no_match() -> None:
+    env = Env()
+
+    def retrieve(tools: dict[str, Any]) -> str:
+        tools["list_boards"]({})
+        tools["search_posts"]({"query": "zebrafishquasar"})
+        return json.dumps({"answer": INVENTED_ANSWER, "citations": []})
+    factory, _ = scripted(retrieve)
+    answer = env.planner(factory).plan("What does Lambda cost?", None, env.tools, env.budget())
+    assert answer.mode == "live" and answer.citations == ()
+    assert answer.availability == {"status": "available", "reason": None}
+    assert answer.answer.startswith(NO_MATCH_TEXT)
+    assert "bob99" not in answer.answer and "5 dollars" not in answer.answer
+    for board_id in ("TECH_TALK", "CLOUD_LAB", "AI_FRONTIER", "RETRO_CORNER", "COMMUNITY"):
+        assert f"({board_id})" in answer.answer
+
+
+def test_uncited_answer_without_list_boards_is_bare_no_match() -> None:
+    env = Env()
+
+    def retrieve(tools: dict[str, Any]) -> str:
+        tools["search_posts"]({"query": "zebrafishquasar"})
+        return json.dumps({"answer": INVENTED_ANSWER})
+    factory, _ = scripted(retrieve)
+    answer = env.planner(factory).plan("What does Lambda cost?", None, env.tools, env.budget())
+    assert answer.mode == "live" and answer.answer == NO_MATCH_TEXT and answer.citations == ()
+
+
+@pytest.mark.parametrize("bad", ["not-an-id", "", None, 7, ["x"]])
+def test_mapping_with_malformed_post_id_is_rejected_even_with_valid_thread(bad: Any) -> None:
+    env = Env()
+
+    def cite(tools: dict[str, Any]) -> str:
+        _, text = tools["get_recent_posts"]({"limit": 1})
+        post = json.loads(text.split("\n")[1])["posts"][0]
+        return json.dumps({"answer": "x", "citations": [{"postId": bad,
+                                                          "threadId": post["threadId"]}]})
+    factory, _ = scripted(cite)
+    with pytest.raises(LiveUnavailable) as err:
+        env.planner(factory).plan("What is new?", None, env.tools, env.budget())
+    assert err.value.reason is LiveUnavailableReason.INVALID_CITATIONS
+
+
+def test_resolve_citations_rejects_malformed_post_id_member() -> None:
+    from agents.citations import GroundingSet as CitationGrounding
+
+    root = "00000000-0000-4000-8000-000000000001"
+    grounding = CitationGrounding()
+    grounding.add_post({"postId": root, "threadId": root, "boardId": "TECH_TALK", "title": "T"})
+    assert sa.resolve_citations([{"threadId": root}], grounding)[0]["postId"] == root
+    with pytest.raises(LiveUnavailable):
+        sa.resolve_citations([{"postId": "bogus", "threadId": root}], grounding)
 
 
 def test_tool_errors_are_returned_to_model_safely() -> None:
@@ -331,7 +424,9 @@ def test_tool_errors_are_returned_to_model_safely() -> None:
         seen.append(tools["get_thread"]({"threadId": "not-an-id", "sql": "DROP"}))
         return json.dumps({"answer": "No matching information."})
     factory, _ = scripted(bad_args)
-    env.planner(factory).plan("hello there", None, env.tools, env.budget())
+    with pytest.raises(LiveUnavailable) as err:  # the only tool call failed: ungrounded
+        env.planner(factory).plan("hello there", None, env.tools, env.budget())
+    assert err.value.reason is LiveUnavailableReason.UNGROUNDED
     status, text = seen[0]
     assert status == "error" and "VALIDATION_ERROR" in text
 
@@ -395,7 +490,9 @@ def test_real_strands_agent_routes_tools_through_community_tools() -> None:
     factory = lambda spec: strands_agent_factory(spec, model_factory=lambda _: model)  # noqa: E731
     answer = env.planner(factory).plan("Which boards exist?", None, env.tools, env.budget())
     assert answer.mode == "live"
-    assert answer.answer == "Five boards are open (observed)."
+    # Uncited model text is replaced by the server's no-match text and retrieved board names.
+    assert answer.answer.startswith(NO_MATCH_TEXT) and "(TECH_TALK)" in answer.answer
+    assert "(observed)" not in answer.answer and answer.citations == ()
     assert env.tool_names == ["list_boards"]
     assert set(model.calls[0]["tools"]) == P0
     assert SYSTEM_INSTRUCTION in model.calls[0]["system"]

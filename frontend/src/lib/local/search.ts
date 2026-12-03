@@ -42,7 +42,7 @@ export const SEARCH_REASONS = {
 
 /**
  * Fixed English stop-word set. It matches the backend set in
- * `backend/repositories/memory.py`; change both together.
+ * `backend/services/tokenize.py` (`STOP_WORDS_TEXT`); change both together.
  */
 export const STOP_WORDS: ReadonlySet<string> = new Set(
   (

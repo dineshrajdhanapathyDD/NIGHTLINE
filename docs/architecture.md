@@ -167,7 +167,7 @@ sequenceDiagram
   O->>O: validate, create one ToolBudget (12.5 s retrieval deadline)
   alt live AI configured and stored health live for model and Region, under 7 days old
     O->>LP: plan (live window ends 8.5 s after start)
-    LP->>M: Converse (max 7 turns, 400 output tokens)
+    LP->>M: Converse (max 7 turns, 800 output tokens)
     LP->>T: read-only tool calls (budgeted)
     alt valid JSON answer with valid citations
       LP-->>O: live answer
@@ -305,7 +305,7 @@ Sources: `backend/tools/budget.py`, `backend/agents/orchestrator.py`, `backend/a
 | Search term Queries | 10 |
 | Retrieval deadline | 12.5 s after request start (shared by live and fallback) |
 | Live window | Ends 8.5 s after request start |
-| Live turns / output tokens | 7 turns (6 tool calls plus the answer) / 400 tokens default, ceiling 1,000; SDK retries disabled |
+| Live turns / output tokens | 7 turns (6 tool calls plus the answer) / 800 tokens default, ceiling 1,000; SDK retries disabled |
 | Request deadline constant | 14.0 s (`REQUEST_DEADLINE_SECONDS`) |
 | Lambda timeout / API integration timeout | 15 s / 17 s |
 | Answer | At most 180 words and 5 citations; citations validated against this request's retrieved data |

@@ -192,6 +192,8 @@ describe("Sysop helpers", () => {
     expect(describeAvailability({ status: "degraded", reason: "LIVE_AI_TIMEOUT" })).toBe("The live AI did not respond in time.");
     expect(describeAvailability({ status: "degraded", reason: "LIVE_AI_OUTPUT_LIMIT" }))
       .toBe("The live AI answer was cut off at its length limit.");
+    expect(describeAvailability({ status: "degraded", reason: "LIVE_AI_UNGROUNDED" }))
+      .toBe("The live AI answered without retrieving any NIGHTLINE posts.");
     expect(describeAvailability({ status: "degraded", reason: "NEW_CODE" })).toContain("Reason: NEW_CODE");
     expect(splitAdvisory("plain")).toEqual({ advisory: false, text: "plain" });
   });

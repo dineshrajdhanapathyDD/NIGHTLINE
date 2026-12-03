@@ -190,6 +190,110 @@ def test_live_invalid_citations_fall_back_and_reuse_retrieved_results() -> None:
     assert_grounded(env, body)
 
 
+INVENTED_ANSWER = "User bob99 posted that AWS Lambda costs 5 dollars per month on CLOUD_LAB."
+
+
+def test_uncited_live_answer_without_tools_falls_back_as_ungrounded() -> None:
+    env = Env()
+    factory, runs = scripted(lambda tools: json.dumps({"answer": INVENTED_ANSWER, "citations": []}))
+    body = env.orchestrator(factory).answer("What does AWS Lambda cost?")
+    assert len(runs) == 1
+    assert body["mode"] == "fallback"
+    assert body["availability"] == {"status": "degraded", "reason": "LIVE_AI_UNGROUNDED"}
+    assert "bob99" not in body["answer"] and "5 dollars" not in body["answer"]
+    assert_grounded(env, body)
+    entry = env.request_log()
+    assert entry["fallback"] is True and entry["reasonCategory"] == "LIVE_AI_UNGROUNDED"
+
+
+def test_uncited_live_answer_after_retrieval_is_canonical_no_match() -> None:
+    from agents.fallback import NO_MATCH_TEXT
+
+    env = Env()
+
+    def retrieve(tools: dict[str, Any]) -> str:
+        tools["list_boards"]({})
+        tools["search_posts"]({"query": "zebrafishquasar"})
+        return json.dumps({"answer": INVENTED_ANSWER, "citations": []})
+    factory, _ = scripted(retrieve)
+    body = env.orchestrator(factory).answer("What does AWS Lambda cost?")
+    assert body["mode"] == "live" and body["citations"] == []
+    assert body["availability"] == {"status": "available", "reason": None}
+    assert body["answer"].startswith(NO_MATCH_TEXT) and "bob99" not in body["answer"]
+    assert "(CLOUD_LAB)" in body["answer"]
+
+
+class _FixedPlanner:
+    """Planner returning a prepared answer, for the orchestrator's citation guard."""
+
+    def __init__(self, mode: str, citations: tuple[dict[str, str], ...], grounding: Any) -> None:
+        self._mode, self._citations, self._grounding = mode, citations, grounding
+        self.calls = 0
+
+    def plan(self, question: str, context: Any, tools: Any, budget: Any) -> Any:
+        from agents.planner import PlannedAnswer
+
+        self.calls += 1
+        availability = ({"status": "available", "reason": None} if self._mode == "live"
+                        else {"status": "degraded", "reason": "X"})
+        return PlannedAnswer("answer", self._citations, self._mode, format_timestamp(NOW),
+                             availability, self._grounding)
+
+
+def _grounding() -> Any:
+    from agents.planner import GroundingItem, GroundingSet
+
+    item = GroundingItem(TERMINAL_ROOT, TERMINAL_ROOT, "TECH_TALK", "h", "T", "x",
+                         format_timestamp(NOW))
+    return GroundingSet(("TECH_TALK",), (item,))
+
+
+GOOD = {"boardId": "TECH_TALK", "threadId": TERMINAL_ROOT, "postId": TERMINAL_ROOT, "label": "T"}
+UNGROUNDED_CITATIONS = [
+    {**GOOD, "postId": "00000000-0000-4000-8000-0000000000ff"},          # not retrieved
+    {**GOOD, "threadId": "00000000-0000-4000-8000-0000000000ff"},        # thread mismatch
+    {**GOOD, "boardId": "CLOUD_LAB"},                                    # board mismatch
+    {"boardId": "CLOUD_LAB", "label": "Cloud Lab board"},                # board not retrieved
+    {"boardId": "TECH_TALK", "threadId": TERMINAL_ROOT, "label": "T"},   # thread without post
+]
+
+
+def test_citation_guard_accepts_grounded_post_and_board_citations() -> None:
+    from agents.orchestrator import citations_grounded
+    from agents.planner import PlannedAnswer
+
+    board = {"boardId": "TECH_TALK", "label": "Tech Talk board"}
+    upper = {**GOOD, "postId": TERMINAL_ROOT.upper(), "threadId": TERMINAL_ROOT.upper()}
+    planned = PlannedAnswer("a", (GOOD, board, upper), "live", format_timestamp(NOW),
+                            {"status": "available", "reason": None}, _grounding())
+    assert citations_grounded(planned)
+
+
+@pytest.mark.parametrize("citation", UNGROUNDED_CITATIONS)
+def test_citation_guard_sends_ungrounded_live_citation_to_fallback(citation: dict[str, str]) -> None:
+    env = Env()
+    live = _FixedPlanner("live", (citation,), _grounding())
+    body = env.orchestrator(live=live).answer("What do people say about terminals?")
+    assert live.calls == 1
+    assert body["mode"] == "fallback"
+    assert body["availability"] == {"status": "degraded", "reason": "LIVE_AI_INVALID_CITATIONS"}
+    assert_grounded(env, body)
+
+
+@pytest.mark.parametrize("citation", UNGROUNDED_CITATIONS)
+def test_citation_guard_makes_ungrounded_fallback_unavailable(citation: dict[str, str]) -> None:
+    env = Env(AiConfig())
+    fallback = _FixedPlanner("fallback", (citation,), _grounding())
+    orchestrator = SysopOrchestrator(env.tools, env.repo.work, ai_config=env.ai, status_repo=env.repo,
+                                     region=REGION, live_planner=None, clock=env.clock,
+                                     logger=env.logger, fallback_factory=lambda reason: fallback)
+    with pytest.raises(SafeError) as err:
+        orchestrator.answer("What do people say about terminals?")
+    assert err.value.code is ErrorCode.SYSOP_UNAVAILABLE
+    entry = env.request_log()
+    assert entry["outcome"] == "unavailable" and entry["errorCode"] == "UNGROUNDED_CITATION"
+
+
 def test_live_output_limit_falls_back_with_distinct_reason() -> None:
     from strands.types.exceptions import MaxTokensReachedException
 

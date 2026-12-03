@@ -4,32 +4,37 @@ inclusion: always
 
 # NIGHTLINE architecture
 
-Single-Region serverless app: React terminal client on Amplify Hosting, which proxies `/api/*` same-origin to an API Gateway HTTP API. The API routes to Python 3.13 Lambda handler groups that share one DynamoDB table. The Sysop uses Strands Agents + Bedrock, with a deterministic fallback. Nothing is deployed yet; the CDK app is synth-verified only.
+Single-Region serverless app: React terminal client on Amplify Hosting, which proxies `/api/*` same-origin to an API Gateway HTTP API. The API routes to Python 3.13 Lambda handler groups that share one DynamoDB table. The Sysop uses Strands Agents + Bedrock, with a deterministic fallback. Deployed once as `env=dev` in us-east-1 (2026-12-03; stacks, URLs, flags, and unverified items in `docs/evidence/deployment-live.md`). Local work still stops at synth and assertion tests.
 
 ## Repository layout
 
 ```text
-backend/            Python 3.13, stdlib-first (deps: boto3, strands-agents; pytest, hypothesis)
+backend/            Python 3.13, stdlib-first (deps: boto3, strands-agents, mcp for the P2 adapter; pytest, hypothesis)
   handlers/         Lambda transport only. pipeline.py (ordered checks), composition.py (DI),
-                    session.py, community_read.py, community_write.py, sysop.py, maintenance.py
+                    session.py, community_read.py, community_write.py, sysop.py, maintenance.py,
+                    moderation.py (P1)
   services/         Use cases: identity, boards, threads, posts (+idempotency), search, tokenize,
-                    rate_limit, status, maintenance (seed/reconcile), model_verification
+                    rate_limit, status, maintenance (seed/reconcile/verify-model), model_verification,
+                    moderation (P1)
   repositories/     ports.py (Protocols, records, WorkCounters), memory.py (in-memory adapter),
                     dynamo/ (table.py keys, boards, posts, search, sessions, idempotency, rates, ...)
   models/           entities.py (invariants), validation.py (limits), public.py (allowlisted serializers)
   agents/           orchestrator.py, planner.py, strands_adapter.py (live), fallback.py, prompts.py, citations.py
-  tools/            community_tools.py (allowlisted Sysop tools), budget.py (ToolBudget)
-  shared/           errors (SafeError), config, clock, ids, cursors (HMAC), logging, secrets, request_context
+  tools/            community_tools.py (allowlisted Sysop tools), budget.py (ToolBudget), flag_post.py (P1)
+  shared/           errors (SafeError), config, clock, ids, cursors (HMAC), logging, metrics, secrets,
+                    request_context
+  mcp/              server.py: optional MCP stdio adapter (P2, MCP_ENABLED; local only, not deployed)
   tests/unit/       pytest + Hypothesis
 frontend/src/
   app/              App, routes.tsx, config.ts (VITE_* parsing), commandRouter, EnterRoute, ProfileRoute, NotFound
-  components/       terminal/, community/, sysop/ (P0); game/ etc. are P1 and flag-gated
+  components/       terminal/, community/, sysop/ (P0); moderation/, status/, game/ (P1) and
+                    library/ (P2) are flag-gated
   lib/api/          client.ts (HTTP ApiClient), schemas.ts (public types), errors.ts
   lib/commands/     pure parser/formatter/model (round-trip property-tested)
   lib/local/        Local_Mode ApiClient: repository, search, fallback, cursor, validation, reset
   lib/state/        feature.tsx (flags + client choice), session.tsx, terminal.tsx
   styles/           palette.ts, tokens.css, index.css
-frontend/e2e/       Playwright (p0-local.spec.ts)
+frontend/e2e/       Playwright: p0/p1/p2-local.spec.ts (Local_Mode), live-smoke.spec.ts (deployed site)
 infrastructure/     CDK TypeScript: lib/{config,app,data-stack,backend-stack,frontend-stack,lambda-bundling}.ts,
                     scripts/{preflight,readback,build-lambda-assets}, test/
 sample-data/        boards.json, discussions.json: shared by backend seed and frontend Local_Mode
@@ -52,7 +57,7 @@ GSIs deployed by `data-stack.ts` (sparse, INCLUDE projection of public post fiel
 - `BoardRoots` (`GSI1PK=BOARD#<boardId>`, `GSI1SK=<createdAt>#<postId>`): roots only, read descending.
 - `ThreadReplies` (`GSI2PK=THREAD#<rootId>`, `GSI2SK=<createdAt>#<postId>`): replies only, read ascending.
 
-Difference from design: design 4.2 lists three GSIs. `ReportsByStatus` (`GSI3PK/GSI3SK`) is P1 and is absent from the data stack; the P1 moderation tasks add it (`backend/repositories/dynamo/moderation.py` already names it). Index names must match between `infrastructure/lib/data-stack.ts` and `backend/repositories/dynamo/table.py`.
+The third design index, `ReportsByStatus` (`GSI3PK/GSI3SK`, `backend/repositories/dynamo/moderation.py`), is P1: `data-stack.ts` adds it only when `moderationEnabled` is true, so the dev deployment (moderation off) does not have it. Index names must match between `infrastructure/lib/data-stack.ts` and `backend/repositories/dynamo/table.py`.
 
 ### Root/reply invariants (`models/entities.py`)
 
@@ -73,13 +78,13 @@ Difference from design: design 4.2 lists three GSIs. `ReportsByStatus` (`GSI3PK/
 
 1. `POST /sysop/chat` (session required, rate `sysop`). Orchestrator validates the question (1-1,000 chars) and optional `boardId`/`threadId`.
 2. One `ToolBudget` per request: 6 tool calls, 100 posts, 24,000 content chars, 20 repository Queries, 1,000 search entries, 10 term Queries, 12.5 s retrieval deadline. Request deadline 14 s; Lambda timeout 15 s.
-3. Live only if `LIVE_AI_ENABLED`, a `BEDROCK_MODEL_ID` is set, and the stored `SYSTEM#AI_HEALTH` record is `live` for that model and Region and younger than 7 days. Live window 8.5 s, max 7 turns, 400 output tokens default.
+3. Live only if `LIVE_AI_ENABLED`, a `BEDROCK_MODEL_ID` is set, and the stored `SYSTEM#AI_HEALTH` record is `live` for that model and Region and younger than 7 days. Live window 8.5 s, max 7 turns, 800 output tokens default.
 4. On any live failure or budget stop, `FallbackPlanner` runs in the same request with the same budget and reuses results live already fetched.
 5. Response `{answer, mode, citations, observedAt, availability}`. If fallback retrieval also fails, retryable 503 `SYSOP_UNAVAILABLE`.
 
 P0 tools: `list_boards`, `search_posts`, `get_recent_posts`, `get_thread`, `summarize_board`. All read-only. `flag_post` is P1 and exists only when moderation is enabled.
 
-Known gap: `services/model_verification.py` is not wired to any Lambda; it runs manually (`docs/deployment.md` section 10). AI health lives in DynamoDB, not the `ai-verification` SSM parameter.
+`services/model_verification.py` runs through the maintenance function's `{"action": "verify-model"}` event (`handlers/maintenance.py`), on demand and with approval (`docs/deployment.md` section 10); there is no schedule. It is control-plane only (`GetFoundationModel`/`GetInferenceProfile`) and never generates text, so a `live` record does not prove a live answer. AI health lives in DynamoDB, not the `ai-verification` SSM parameter. On dev, `amazon.nova-lite-v1:0` verified `live` and one live answer was observed (`deployment-live.md`).
 
 ## Feature gates
 
@@ -87,9 +92,9 @@ Backend `shared/config.py` `FeatureFlags` and frontend `app/config.ts` both defa
 
 ## CDK stacks (`infrastructure/lib/app.ts`)
 
-- `nightline-<env>-data`: table and the two GSIs, RETAIN by default.
-- `nightline-<env>-backend`: HTTP API (`$default`, 20 rps, burst 40), Lambdas `session`, `community-read`, `community-write`, `sysop`, `maintenance` with one role each, log groups (30 days, 90 in prod), generated secrets `session-pepper` and `cursor-signing-key`, SSM `ai-verification`.
-- `nightline-<env>-frontend`: Amplify app/branch, `/api/<*>` proxy, SPA rewrite, security headers.
+- `nightline-<env>-data`: table and the two GSIs (plus `ReportsByStatus` with `moderationEnabled`), RETAIN by default.
+- `nightline-<env>-backend`: HTTP API (`$default`, 20 rps, burst 40), Lambdas `session`, `community-read`, `community-write`, `sysop`, `maintenance` (plus `moderation` with `moderationEnabled`) with one role each, log groups (30 days, 90 in prod), generated secrets `session-pepper` and `cursor-signing-key`, SSM `ai-verification`. With a model configured, the Sysop role's `bedrock:InvokeModel` covers the model or profile ARNs and the account's `project/default` ARN (`backend-stack.ts` `bedrockStatements`), because InvokeModel checks permission on both the inference target and the project.
+- `nightline-<env>-frontend`: Amplify app/branch, `/api/<*>` proxy, SPA rewrite, security headers. Custom header rules must use the non-monorepo format to apply to a manual zip deployment; dev is published as a manual zip (`docs/deployment.md` section 9).
 - Lambda code is prebuilt by `npm run build:lambda` into `infrastructure/build/lambda/{core,sysop,maintenance}`; synth fails without it.
 
 ## Adding a route

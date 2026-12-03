@@ -38,7 +38,7 @@ Font stack: `"JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, monos
 | Shell | `components/terminal/` | `TerminalLayout` (skip link, header, nav, window, transcript, prompt), `TerminalHeader`, `TerminalNav`, `TerminalWindow`, `TerminalPrompt`, `CommandHistory`, `ConnectionScreen`, `useCommandRunner`, `useReducedMotion`, `terminal.css` |
 | Community | `components/community/` | `BoardList`, `BoardCard`, `BoardDetail`, `MessageThread`, `MessageComposer` (root and reply), `SearchView`, `SafeErrorNotice`, `Timestamp`, `useLatestLoad` |
 | Sysop | `components/sysop/` | `SysopPanel`, `SysopResponse` |
-| P1/P2 | `components/game/`, later `moderation/`, `status/`, `library/` | Gated by flags |
+| P1/P2 | `components/game/`, `moderation/`, `status/` (P1), `library/` (P2) | Gated by flags |
 
 Shared button and link classes are `BUTTON_CLASS` and `LINK_CLASS` in `SafeErrorNotice.tsx`. Reuse them.
 

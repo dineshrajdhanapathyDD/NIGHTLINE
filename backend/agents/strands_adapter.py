@@ -22,7 +22,10 @@ Requirements 8.2-8.5).
   citations are postId strings (optional ``advisory`` for moderation recommendations).
   Every proposed citation must resolve, via ``validate_citations``, to a record
   retrieved in this request; one unresolved citation rejects the whole answer.
-  The text is bounded by ``enforce_answer_limits`` and moderation output is
+  A mapping proposal whose ``postId`` member is not a public ID is rejected. An
+  answer with no citations raises ``LIVE_AI_UNGROUNDED`` when no tool succeeded;
+  otherwise its text is replaced by the fallback module's ``NO_MATCH_TEXT`` plus
+  the board names from a retrieved ``list_boards`` result. The text is bounded by ``enforce_answer_limits`` and moderation output is
   labeled by ``label_advisory``.
 
 Any provider error, timeout, or invalid output raises ``LiveUnavailable`` with a
@@ -54,7 +57,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
-from models.validation import validate_board, validate_public_id, validate_question
+from models.validation import PUBLIC_ID_PATTERN, validate_board, validate_public_id, validate_question
 from repositories.ports import AiHealth, StatusRepository
 from shared.clock import Clock, SystemClock, now_timestamp, parse_timestamp
 from shared.config import AiConfig
@@ -65,7 +68,7 @@ from tools.community_tools import CommunityTools
 
 from .citations import (ADVISORY_LABEL, GroundingSet as CitationGrounding, enforce_answer_limits,
                         label_advisory, validate_citations)
-from .fallback import classify_question
+from .fallback import NO_MATCH_TEXT, classify_question
 from .planner import GroundingItem, GroundingSet, PlanContext, PlannedAnswer, ToolRunner
 from .prompts import build_prompt, serialize_untrusted, wrap_tool_result
 
@@ -122,6 +125,7 @@ class LiveUnavailableReason(StrEnum):
     OUTPUT_LIMIT = "LIVE_AI_OUTPUT_LIMIT"
     INVALID_OUTPUT = "LIVE_AI_INVALID_OUTPUT"
     INVALID_CITATIONS = "LIVE_AI_INVALID_CITATIONS"
+    UNGROUNDED = "LIVE_AI_UNGROUNDED"  # uncited answer and no tool succeeded
 
 
 class LiveUnavailable(Exception):
@@ -246,6 +250,17 @@ class _LiveRun:
         self.citation_grounding = CitationGrounding()
         self._posts: dict[str, GroundingItem] = {}
         self._boards: list[str] = []
+        self._board_names: dict[str, str] = {}  # from list_boards results only
+        self._succeeded = 0  # tool calls that returned a validated result
+
+    @property
+    def succeeded(self) -> int:
+        with self._lock:
+            return self._succeeded
+
+    def board_names(self) -> list[str]:
+        with self._lock:
+            return [f"{name} ({board_id})" for board_id, name in self._board_names.items()]
 
     def close(self) -> None:
         with self._lock:
@@ -270,8 +285,17 @@ class _LiveRun:
                 return "error", serialize_untrusted({"error": "TOOL_UNAVAILABLE"})
             index = self._index
             self._index += 1
+            self._succeeded += 1
             self._record(result)
+            if name == "list_boards":
+                self._record_board_names(result)
             return "success", wrap_tool_result(result, index=index)
+
+    def _record_board_names(self, result: Mapping[str, Any]) -> None:
+        for board in result.get("boards") or ():
+            if isinstance(board, Mapping) and isinstance(board.get("boardId"), str) \
+                    and isinstance(board.get("name"), str):
+                self._board_names.setdefault(board["boardId"], board["name"])
 
     # ---------------------------------------------------------------- grounding
 
@@ -365,6 +389,11 @@ def _proposal_key(proposal: Any) -> str | None:
 
 def resolve_citations(proposals: Sequence[Any], grounding: Mapping[str, Any]) -> list[dict[str, str]]:
     """All proposals must resolve to this request's grounding; otherwise the answer is rejected."""
+    for proposal in proposals:
+        # A malformed postId must not be rescued by a valid threadId in the same proposal.
+        if isinstance(proposal, Mapping) and "postId" in proposal and not (
+                isinstance(proposal["postId"], str) and PUBLIC_ID_PATTERN.fullmatch(proposal["postId"])):
+            raise LiveUnavailable(LiveUnavailableReason.INVALID_CITATIONS)
     unique = {_proposal_key(p) for p in proposals}
     if None in unique:
         raise LiveUnavailable(LiveUnavailableReason.INVALID_CITATIONS)
@@ -377,6 +406,13 @@ def resolve_citations(proposals: Sequence[Any], grounding: Mapping[str, Any]) ->
                 and proposal["threadId"].lower() != citation["threadId"]:
             raise LiveUnavailable(LiveUnavailableReason.INVALID_CITATIONS)
     return resolved[:5]
+
+
+def no_match_answer(board_names: Sequence[str]) -> str:
+    """Server-composed answer for a live request that retrieved data but cited nothing."""
+    if not board_names:
+        return NO_MATCH_TEXT
+    return f"{NO_MATCH_TEXT} Available boards: {', '.join(board_names)}."
 
 
 def _dedupe(proposals: Sequence[Any]) -> list[Any]:
@@ -469,9 +505,17 @@ class LivePlanner:
         try:
             parsed = parse_model_output(raw)
             citations = resolve_citations(parsed.citations, run_state.citation_grounding)
+            body = parsed.answer
+            if not citations:
+                if run_state.succeeded == 0:
+                    # Nothing was retrieved, so the uncited text cannot be grounded.
+                    raise LiveUnavailable(LiveUnavailableReason.UNGROUNDED)
+                # Retrieval ran but nothing was cited: the server states the no-match result
+                # itself instead of passing through uncited model text.
+                body = no_match_answer(run_state.board_names())
             advisory = (parsed.advisory or parsed.answer.lstrip().startswith(ADVISORY_LABEL)
                         or classify_question(text, [], ctx).intent == "moderation")
-            answer = label_advisory(parsed.answer) if advisory else enforce_answer_limits(parsed.answer)
+            answer = label_advisory(body) if advisory else enforce_answer_limits(body)
             if not answer.strip():
                 raise LiveUnavailable(LiveUnavailableReason.INVALID_OUTPUT)
         except LiveUnavailable as exc:

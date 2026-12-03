@@ -35,7 +35,7 @@ Custom semantic React terminal, not xterm.js or canvas. Commands `HELP`, `BOARDS
 
 ## AWS architecture
 
-Amplify Hosting proxies `/api/*` same-origin to an API Gateway HTTP API. Python 3.13 Lambda handler groups (`session`, `community-read`, `community-write`, `sysop`, `maintenance`) share one DynamoDB table `nightline-<env>-main` with GSIs `BoardRoots` and `ThreadReplies`. The Sysop uses Strands Agents with Bedrock, plus a deterministic fallback. CDK TypeScript stacks `data`, `backend`, `frontend`. Default work stops at `cdk synth --strict` and assertion tests. Nothing is deployed and no live Bedrock call has been made unless `docs/evidence/` shows it.
+Amplify Hosting proxies `/api/*` same-origin to an API Gateway HTTP API. Python 3.13 Lambda handler groups (`session`, `community-read`, `community-write`, `sysop`, `maintenance`) share one DynamoDB table `nightline-<env>-main` with GSIs `BoardRoots` and `ThreadReplies`. The Sysop uses Strands Agents with Bedrock, plus a deterministic fallback. CDK TypeScript stacks `data`, `backend`, `frontend`. Default work stops at `cdk synth --strict` and assertion tests. A `dev` deployment exists in us-east-1 and one live Bedrock answer was observed there (`docs/evidence/deployment-live.md`); claim nothing beyond what that file records.
 
 ## Sysop workflow
 

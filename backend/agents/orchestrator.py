@@ -84,6 +84,32 @@ _CLIENT_ERRORS = frozenset({ErrorCode.VALIDATION_ERROR, ErrorCode.ROOT_POST_REQU
 PlannerFactory = Callable[[str], AnswerPlanner]  # availability reason -> fallback planner
 
 
+class _UngroundedCitation(Exception):
+    """A planner returned a citation that is not in its own grounding set."""
+
+
+def _lower(value: Any) -> str | None:
+    return value.lower() if isinstance(value, str) else None
+
+
+def citations_grounded(planned: PlannedAnswer) -> bool:
+    """Every post citation names a retrieved post with the same thread (and board);
+    every board-only citation names a retrieved board."""
+    posts = {item.postId.lower(): item for item in planned.grounding.posts}
+    for citation in planned.citations:
+        post_id = _lower(citation.get("postId"))
+        if post_id is None:
+            if citation.get("threadId") is not None \
+                    or not planned.grounding.has_board(citation.get("boardId", "")):
+                return False
+            continue
+        item = posts.get(post_id)
+        if item is None or item.threadId.lower() != _lower(citation.get("threadId")) \
+                or item.boardId != citation.get("boardId"):
+            return False
+    return True
+
+
 class _ReusingTools:
     """Wraps the request's tools: serializes calls and reuses identical earlier results.
 
@@ -193,6 +219,8 @@ class SysopOrchestrator:
                 return self._done(planned, started, tools, fallback=False, reason=None)
             except LiveUnavailable as exc:
                 reason = exc.reason.value
+            except _UngroundedCitation:
+                reason = LiveUnavailableReason.INVALID_CITATIONS.value
             except BudgetExhausted:
                 reason = REASON_LIVE_BUDGET
             except Exception:  # never let a live failure escape; fall back instead
@@ -285,6 +313,10 @@ class SysopOrchestrator:
 
     def _done(self, planned: PlannedAnswer, started: float, tools: _ReusingTools, *,
               fallback: bool, reason: str | None) -> dict[str, Any]:
+        if not citations_grounded(planned):
+            if not fallback:
+                raise _UngroundedCitation()  # answer() runs the fallback instead
+            raise self._unavailable(started, tools, reason, "UNGROUNDED_CITATION")
         response = planned.to_response()
         self._log.info("sysop.request", mode=planned.mode, outcome="ok", fallback=fallback,
                        reasonCategory=reason, resultCount=len(response["citations"]),
