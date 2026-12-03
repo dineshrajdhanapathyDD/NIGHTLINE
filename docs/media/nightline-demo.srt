@@ -1,0 +1,156 @@
+1
+00:00:00,005 --> 00:00:08,698
+This is NIGHTLINE, a resurrection of the dial-up bulletin board system, built for Kiroween 2026 in the Resurrection category.
+
+2
+00:00:08,698 --> 00:00:10,506
+It is running live on AWS.
+
+3
+00:00:10,506 --> 00:00:14,261
+The connection screen dials in and reports BBS online.
+
+4
+00:00:14,863 --> 00:00:17,795
+Callers enter as a guest with a handle.
+
+5
+00:00:17,795 --> 00:00:20,427
+No password, no profile, no avatar.
+
+6
+00:00:20,427 --> 00:00:23,886
+There are five fixed boards, chosen by people.
+
+7
+00:00:23,886 --> 00:00:25,615
+No feed and no ranking.
+
+8
+00:00:26,224 --> 00:00:27,368
+Here is Tech Talk.
+
+9
+00:00:27,368 --> 00:00:31,816
+Each thread is one root post with flat replies, read in posting order.
+
+10
+00:00:32,426 --> 00:00:34,078
+Now I publish a real post.
+
+11
+00:00:34,078 --> 00:00:42,338
+It goes through API Gateway to a Lambda function, and is written to DynamoDB in one transaction, together with its search entries.
+
+12
+00:00:42,943 --> 00:00:43,677
+And a reply.
+
+13
+00:00:43,677 --> 00:00:49,303
+The server takes the board and the thread from the stored root post, never from the browser.
+
+14
+00:00:49,303 --> 00:00:51,871
+After a full reload, both are still there.
+
+15
+00:00:52,477 --> 00:00:54,200
+Next, the System Operator.
+
+16
+00:00:54,200 --> 00:00:54,597
+I ask:
+
+17
+00:00:54,597 --> 00:00:56,850
+what is everyone discussing today?
+
+18
+00:00:56,850 --> 00:01:03,013
+The Sysop can only call read-only tools that retrieve NIGHTLINE posts, within a fixed budget.
+
+19
+00:01:03,617 --> 00:01:05,040
+The badge reads LIVE AI.
+
+20
+00:01:05,040 --> 00:01:12,747
+This answer came from Amazon Bedrock, using Nova Lite through Strands Agents, and it is grounded in the posts the Sysop retrieved.
+
+21
+00:01:12,747 --> 00:01:16,601
+Every citation is checked against those posts before it is shown.
+
+22
+00:01:17,209 --> 00:01:20,257
+Opening a citation goes straight to the cited thread.
+
+23
+00:01:20,870 --> 00:01:23,523
+Every screen also has a terminal command.
+
+24
+00:01:23,523 --> 00:01:25,076
+BOARDS lists the boards.
+
+25
+00:01:25,076 --> 00:01:28,182
+SEARCH serverless runs a bounded keyword search:
+
+26
+00:01:28,182 --> 00:01:34,070
+a fixed number of index queries, no table scan, and it says when results may be incomplete.
+
+27
+00:01:34,679 --> 00:01:38,309
+The status screen shows only values the server can verify.
+
+28
+00:01:38,309 --> 00:01:41,063
+Anything it cannot verify reads unavailable.
+
+29
+00:01:41,672 --> 00:01:45,800
+CODEBREAKER is the door game, a code-guessing game that runs in the browser.
+
+30
+00:01:46,407 --> 00:01:49,315
+And the file area is a small curated library.
+
+31
+00:01:49,315 --> 00:01:53,775
+A file is listed as available only after its size and checksum match.
+
+32
+00:01:54,384 --> 00:01:55,511
+Under the hood:
+
+33
+00:01:55,511 --> 00:02:00,546
+a React terminal on Amplify Hosting proxies the API to API Gateway.
+
+34
+00:02:00,546 --> 00:02:04,228
+Python Lambda functions share one DynamoDB table.
+
+35
+00:02:04,228 --> 00:02:10,315
+The Sysop uses Amazon Bedrock with Strands Agents, plus a deterministic fallback.
+
+36
+00:02:10,315 --> 00:02:12,720
+All of it is defined in AWS CDK.
+
+37
+00:02:13,329 --> 00:02:14,733
+It was built in Kiro:
+
+38
+00:02:14,733 --> 00:02:31,911
+specs for requirements, design, and tasks; steering files for product, architecture, and security rules; hooks that run checks and guard secrets; two custom agents, one to build and one to review; MCP servers for AWS documentation; and property-based tests.
+
+39
+00:02:31,911 --> 00:02:33,849
+Thanks for calling NIGHTLINE.
+

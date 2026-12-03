@@ -2,9 +2,11 @@
 
 This document describes the system as the code implements it. Each section names its source files. Where the code differs from `.kiro/specs/nightline/design.md`, the difference is stated. The HTTP contract is in `docs/api.md`.
 
+Diagram of the deployed `dev` environment (CDK stacks, request path, Sysop, secrets, logs, and the Kiro dev-time lane): [`architecture.drawio`](architecture.drawio). Open it in diagrams.net or the draw.io desktop app.
+
 ## Verified versus planned
 
-Evidence: `docs/evidence/checkpoint-p0.md` (P0 gate, task 19) and `docs/evidence/checkpoint-backend.md` (backend core, task 9).
+Evidence: `docs/evidence/checkpoint-p0.md` (P0 gate, task 19), `checkpoint-p1.md`, `final-report.md`, and `deployment-live.md`.
 
 | Item | State | Evidence |
 |---|---|---|

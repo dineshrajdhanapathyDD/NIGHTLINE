@@ -8,7 +8,7 @@ Checks in this file ran on 2026-12-03 on Windows (PowerShell 5.1, Node.js v22.23
 
 | Feature | Existing or added | Path | Evidence | Status |
 |---|---|---|---|---|
-| Spec (requirements-first) | Existing | `.kiro/specs/nightline/` (`requirements.md`, `design.md`, `tasks.md`, `tasks.meta.json`, `.config.kiro`) | `tasks.md` has 29 top-level tasks; 28 are checked, task 23 (full automated test suites) is open. Checkpoint tasks 9, 19, 26, 29 produced `docs/evidence/checkpoint-backend.md`, `checkpoint-p0.md`, `checkpoint-p1.md`, `final-report.md` | Verified (inspection) |
+| Spec (requirements-first) | Existing | `.kiro/specs/nightline/` (`requirements.md`, `design.md`, `tasks.md`, `tasks.meta.json`, `.config.kiro`) | `tasks.md` has 29 top-level tasks; 28 are checked, task 23 (full automated test suites) is open. Checkpoint tasks 19, 26, 29 produced `docs/evidence/checkpoint-p0.md`, `checkpoint-p1.md`, `final-report.md` (the task 9 backend checkpoint is superseded by `checkpoint-p0.md`) | Verified (inspection) |
 | Steering: product, architecture, coding standards, security (always included) | Existing; factual corrections added in this change | `.kiro/steering/product.md`, `architecture.md`, `coding-standards.md`, `security.md` | See [Steering corrections](#steering-corrections) | Verified (inspection against code and `deployment-live.md`) |
 | Steering: UI design (`fileMatch` `frontend/**`) | Existing; one correction | `.kiro/steering/ui-design.md` | Component folders `game/`, `moderation/`, `status/`, `library/` exist under `frontend/src/components/` | Verified (inspection) |
 | Hook: backend pytest on save | Existing | `.kiro/hooks/backend-pytest.json`, `scripts/backend-pytest.mjs` | Script run once: 624 passed, exit 0 | Verified (script run directly) |

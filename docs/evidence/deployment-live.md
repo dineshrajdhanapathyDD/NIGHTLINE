@@ -1,6 +1,17 @@
 # Live deployment check (dev, us-east-1)
 
-This file has two checks. The [fix deploy and second check](#fix-deploy-and-second-check-2026-12-03-1825-1835-utc) (about 18:25-18:35 UTC) is the current state: **a live Bedrock answer (`LIVE AI`) was observed for the first time, and the Amplify security and download headers are now served.** The [first check](#first-check-2026-12-03-about-1808-1812-utc) (about 18:08-18:12 UTC, all Sysop answers `FALLBACK`, no custom headers) is kept below as history.
+This file has three entries. The [final redeploy](#final-redeploy-2026-12-03-after-1835-utc) is the latest: a code-only Sysop fix, a passing live smoke walk, and four warm `live` answers. The [fix deploy and second check](#fix-deploy-and-second-check-2026-12-03-1825-1835-utc) (about 18:25-18:35 UTC) recorded **the first live Bedrock answer (`LIVE AI`) and the Amplify security and download headers being served.** The [first check](#first-check-2026-12-03-about-1808-1812-utc) (about 18:08-18:12 UTC, all Sysop answers `FALLBACK`, no custom headers) is kept below as history.
+
+## Final redeploy (2026-12-03, after 18:35 UTC)
+
+Performed by the account owner with approval, recorded here as reported. The exact time and the `cdk diff` output were not stored in this folder.
+
+- Change: Lambda code update only (Sysop ungrounded-answer fix). No IAM changes and no resource replacements. The deploy succeeded.
+- Live smoke walk (`frontend/e2e/live-smoke.spec.ts` with `playwright.live.config.ts`): **passed**. The smoke post persisted, the Sysop answer had 5 citations, and `/status` showed AI `LIVE` and `BACKEND ONLINE`.
+- The walk's Sysop answer was **`FALLBACK`** with reason `LIVE_AI_INVALID_OUTPUT`: the Nova Lite reply was not valid JSON, on a cold start. The fallback answered in the same request, as designed.
+- Four warm questions sent afterwards directly to the API all answered **`mode: live`**, with 5, 3, 3, and 2 citations.
+
+Not verified in this entry: the live success rate beyond these five requests (one cold fallback, four warm live), whether cold starts regularly produce invalid JSON, Sysop log entries and Bedrock metrics for these requests, `npm run readback`, and every performance target.
 
 ## Fix deploy and second check (2026-12-03, 18:25-18:35 UTC)
 
@@ -64,7 +75,7 @@ Result: **the deployed P0 path works end to end in a real browser, but the Sysop
 
 ### Deployment facts
 
-Steps 1 to 5 were performed by the account owner before this check and are recorded here as reported; the stack outputs and diffs are in this folder.
+Steps 1 to 5 were performed by the account owner before this check and are recorded here as reported; the stack outputs are in `cdk-outputs.json` in this folder. The diffs for steps 1 and 2 are no longer kept in the repository; the fix deploy's diff is `cdk-diff-fix1.txt`.
 
 | Item | Value |
 | --- | --- |
@@ -76,8 +87,8 @@ Steps 1 to 5 were performed by the account owner before this check and are recor
 
 Steps performed, as reported by the owner:
 
-1. `cdk diff` reviewed and approved (`cdk-diff-initial.txt`), then deploy.
-2. Redeploy with the real `frontendOrigin` (`cdk-diff-origin.txt`).
+1. `cdk diff` reviewed and approved, then deploy.
+2. Redeploy with the real `frontendOrigin`.
 3. Seed through the maintenance function: 5 boards, 29 posts created.
 4. `verify-model`: status `live`, checked 2026-12-03T17:57:05.366Z. This job is control-plane only (`get_foundation_model` in `backend/services/model_verification.py`); it does not call the model. CloudWatch `AWS/Bedrock` metrics for `amazon.nova-lite-v1:0` show no invocation between 17:50 and 18:07 UTC, which matches that.
 5. Manual Amplify frontend upload. Job 1 (started 2026-12-03 18:02:39 UTC) reached `SUCCEED` but did not serve assets: Windows `Compress-Archive` wrote the zip entries with backslash paths. Job 2 (started 18:04:18 UTC), zipped with `tar -a`, serves them. `aws amplify list-jobs` shows both jobs as `SUCCEED`.

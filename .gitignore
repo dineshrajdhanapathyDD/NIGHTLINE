@@ -32,3 +32,8 @@ __pycache__/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Local notes kept out of the repository
+local-notes/
+# Demo media pipeline: Polly clips, timeline, and Playwright output (video, traces)
+frontend/scripts/media/out/

@@ -6,11 +6,12 @@ NIGHTLINE is not a generic forum with green text and not a general chatbot. It h
 
 > **Deployment status: deployed to AWS us-east-1 (`dev`) on 2026-12-03.** Live URL: **https://main.d27nhzl56ov4vd.amplifyapp.com**. A real-browser walk of the deployed site passed. **Live AI was observed working on the deployment on 2026-12-03** (`amazon.nova-lite-v1:0`, us-east-1: a `LIVE AI` answer with 5 citations); the deterministic fallback remains the safety net for any live failure. Evidence: [`docs/evidence/deployment-live.md`](docs/evidence/deployment-live.md).
 
-Demo video: TODO (YouTube link to be added).
+Demo video: [`docs/media/nightline-demo.mp4`](docs/media/nightline-demo.mp4) (2:35, recorded from the live site on 2026-12-03, captions in [`nightline-demo.srt`](docs/media/nightline-demo.srt)). YouTube: TODO (the video still has to be uploaded; link to be added).
 
 ## Contents
 
 - [Try it live](#try-it-live)
+- [Screenshots](#screenshots)
 - [Feature status](#feature-status)
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
@@ -46,6 +47,16 @@ To repeat the automated walk from `frontend/` (it writes one post and one reply 
 $env:NIGHTLINE_LIVE_URL = "https://main.d27nhzl56ov4vd.amplifyapp.com"
 npx playwright test -c playwright.live.config.ts --reporter=list
 ```
+
+## Screenshots
+
+Taken from the live deployment on 2026-12-03 by the demo recording (`frontend/scripts/media/`). All nine images, the video, and how to regenerate them are listed in [`docs/media/README.md`](docs/media/README.md).
+
+| Connection screen | Tech Talk thread |
+|---|---|
+| ![Connection screen showing BBS ONLINE](docs/media/01-connection.png) | ![A TECH_TALK thread with flat replies](docs/media/03-thread.png) |
+| **Sysop answer (`LIVE AI`, 5 citations)** | **Terminal commands (`BOARDS`, `SEARCH serverless`)** |
+| ![Sysop answer with the LIVE AI badge and citations](docs/media/05-sysop-answer.png) | ![Search results and the command transcript](docs/media/06-terminal-commands.png) |
 
 ## Feature status
 
@@ -89,6 +100,8 @@ Verified locally only: bounded keyword search (not exercised in the live walk), 
 ## Architecture
 
 Single-Region serverless app. A React terminal client is hosted on Amplify Hosting, which proxies `/api/*` same-origin to an API Gateway HTTP API. The API routes to Python 3.13 Lambda handler groups that share one DynamoDB table. The Sysop uses Strands Agents with Amazon Bedrock and falls back to a deterministic, extractive answer planner on any live failure, in the same request.
+
+A draw.io diagram of the deployed `dev` stacks, with the Kiro dev-time lane, is in [`docs/architecture.drawio`](docs/architecture.drawio) (open it in diagrams.net or the draw.io desktop app).
 
 ```mermaid
 flowchart LR
@@ -348,7 +361,7 @@ Deployment problems (preflight exit codes, CORS and Origin errors, bootstrap, se
 ## How Kiro was used
 
 - **Specs.** `.kiro/specs/nightline/` holds `requirements.md`, `design.md`, and `tasks.md`. Work ran task by task in priority order (P0, then P1, then P2), each task with its files, outcome, validation command, and rollback path.
-- **Checkpoints and evidence.** Checkpoint tasks ran the full suites without AWS credentials and recorded actual results, unrun checks, and known limitations in `docs/evidence/` (`checkpoint-backend.md`, `checkpoint-p0.md`, `checkpoint-p1.md`, `final-report.md`, `dependency-audit.md`). The deployment added `cdk-diff-*.txt`, `cdk-outputs.json`, and `deployment-live.md`.
+- **Checkpoints and evidence.** Checkpoint tasks ran the full suites without AWS credentials and recorded actual results, unrun checks, and known limitations in `docs/evidence/` (`checkpoint-p0.md`, `checkpoint-p1.md`, `final-report.md`, `dependency-audit.md`). The deployment added `cdk-diff-fix1.txt`, `cdk-outputs.json`, and `deployment-live.md`.
 - **Steering.** `.kiro/steering/` has `product.md` (scope and honesty rules), `architecture.md`, `coding-standards.md`, `ui-design.md` (loaded for `frontend/**`), and `security.md`, applied to every change.
 - **Hooks.** `.kiro/hooks/` runs single-run checks on save and guards writes: backend pytest, frontend ESLint (report only), frontend and infrastructure typecheck, an API contract check, a guard that blocks agent writes to `.env`/`.env.*` (except `.env.example`), `*.pem`, `*.key`, and `cdk.context.json`, and `security-review.json`. That hook fires after a save to a session, auth, secret, logging, Sysop agent/tool, or IAM/CDK file and asks the agent to review the change against `security.md`; it fired during development on those files. It is advisory and cannot block. `secret-scan-staged.json` (PreToolUse on the `shell` tool category) scans the staged files before an agent `git commit` or `git push`. It blocks AWS access key IDs, private key headers, `aws_secret_access_key` literals other than `testing`, and 12-digit account IDs outside tests, and prints only `file:line` with the value masked. Commits made outside the agent's shell are not checked. No hook deploys or runs destructive commands. Sample-payload runs of each hook script are recorded in [`docs/kiro-usage.md`](docs/kiro-usage.md#hook-execution-evidence).
 - **Custom agents.** `.kiro/agents/nightline-specialist.md` implements. It keeps work on the existing services and ports, flags generic-forum features, ungrounded chatbot behavior, and unverified claims, and asks before any `cdk`, `aws`, preflight, or read-back command. `.kiro/agents/nightline-qa-security-reviewer.md` reviews with read and shell tools only. It covers API authorization, DynamoDB access patterns, Sysop citations against the source posts, prompt-injection defenses, and frontend/backend twin drift. It reports findings with evidence and does not edit code unless asked. It cannot deploy, run `aws` write verbs, or read secrets.

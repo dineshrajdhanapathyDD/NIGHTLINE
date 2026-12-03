@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="NIGHTLINE docs" version="24.7.17">
+  <diagram id="nightline-dev-architecture" name="NIGHTLINE dev deployment">
+    <mxGraphModel dx="1760" dy="1120" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1120" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Legend -->
+        <mxCell id="legend" value="&lt;b&gt;Legend&lt;/b&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#232F3E;verticalAlign=top;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="170" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-solid-line" value="" style="endArrow=block;html=1;rounded=0;strokeColor=#232F3E;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="62" as="sourcePoint" />
+            <mxPoint x="75" y="62" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-solid-line-text" value="call path deployed in dev" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="50" width="105" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-dashed-line" value="" style="endArrow=block;html=1;rounded=0;dashed=1;strokeColor=#232F3E;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="30" y="100" as="sourcePoint" />
+            <mxPoint x="75" y="100" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="legend-dashed-line-text" value="defined in CDK, flag off in dev (not deployed)" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="82" width="105" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-solid-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;" vertex="1" parent="1">
+          <mxGeometry x="30" y="135" width="45" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-solid-box-text" value="resource deployed in dev" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="135" width="105" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-dashed-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="175" width="45" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-dashed-box-text" value="flag off in dev, not deployed" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="170" width="105" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-dev-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="30" y="215" width="45" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-dev-box-text" value="dev time only (Kiro, local), never in AWS" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="210" width="105" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-source" value="Sources: infrastructure/lib/*.ts, docs/evidence/deployment-live.md" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=9;fontColor=#555555;" vertex="1" parent="1">
+          <mxGeometry x="28" y="250" width="160" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Browser -->
+        <mxCell id="browser" value="Browser&lt;br&gt;React terminal SPA" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#232F3D;strokeColor=none;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;pointerEvents=1;shape=mxgraph.aws4.client;" vertex="1" parent="1">
+          <mxGeometry x="60" y="330" width="60" height="58" as="geometry" />
+        </mxCell>
+
+        <!-- AWS Cloud and Region -->
+        <mxCell id="aws-cloud" value="AWS Cloud (account &amp;lt;account-id&amp;gt;)" style="outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_aws_cloud_alt;strokeColor=#232F3E;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#232F3E;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="20" width="1540" height="840" as="geometry" />
+        </mxCell>
+        <mxCell id="region" value="us-east-1, env=dev" style="outlineConnect=0;gradientColor=none;html=1;whiteSpace=wrap;fontSize=12;fontStyle=0;pointerEvents=0;collapsible=0;recursiveResize=0;shape=mxgraph.aws4.group;grIcon=mxgraph.aws4.group_region;strokeColor=#00A4A6;fillColor=none;verticalAlign=top;align=left;spacingLeft=30;fontColor=#147EBA;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="220" y="55" width="1500" height="790" as="geometry" />
+        </mxCell>
+
+        <!-- Frontend stack -->
+        <mxCell id="stack-frontend" value="CDK stack: nightline-dev-frontend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F8F8;strokeColor=#666666;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="240" y="270" width="240" height="280" as="geometry" />
+        </mxCell>
+        <mxCell id="amplify" value="&lt;b&gt;Amplify Hosting&lt;/b&gt;&lt;br&gt;branch main, manual zip deploy&lt;br&gt;static SPA + /library/* files&lt;br&gt;rewrite /api/&amp;lt;*&amp;gt; to HTTP API&lt;br&gt;(same origin, 200 proxy)&lt;br&gt;CSP, HSTS, nosniff,&lt;br&gt;X-Frame-Options DENY" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.amplify;" vertex="1" parent="1">
+          <mxGeometry x="330" y="320" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Backend stack -->
+        <mxCell id="stack-backend" value="CDK stack: nightline-dev-backend" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F8F8;strokeColor=#666666;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="500" y="90" width="750" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="apigw" value="&lt;b&gt;API Gateway HTTP API&lt;/b&gt;&lt;br&gt;$default stage&lt;br&gt;throttle 20 rps, burst 40&lt;br&gt;12 P0 routes, payload v2&lt;br&gt;CORS: frontend origin only" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.api_gateway;" vertex="1" parent="1">
+          <mxGeometry x="545" y="330" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="cloudwatch" value="&lt;b&gt;CloudWatch Logs&lt;/b&gt;&lt;br&gt;one log group per function&lt;br&gt;+ API access logs (30 days)&lt;br&gt;EMF metrics, namespace NIGHTLINE" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_2;" vertex="1" parent="1">
+          <mxGeometry x="545" y="610" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="lambdas" value="Lambda functions (Python 3.13, one IAM role each)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF5EB;strokeColor=#ED7100;verticalAlign=top;align=center;fontStyle=1;fontSize=11;fontColor=#C25E00;" vertex="1" parent="1">
+          <mxGeometry x="680" y="120" width="290" height="625" as="geometry" />
+        </mxCell>
+        <mxCell id="fn-session" value="&lt;b&gt;session&lt;/b&gt;&lt;br&gt;POST / GET / DELETE /sessions" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="160" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fn-read" value="&lt;b&gt;community-read&lt;/b&gt;&lt;br&gt;boards, posts, threads, search, /system/status" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="230" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fn-write" value="&lt;b&gt;community-write&lt;/b&gt;&lt;br&gt;POST /posts, replies (Idempotency-Key)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;align=left;spacingLeft=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="700" y="300" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fn-sysop" value="&lt;b&gt;sysop&lt;/b&gt; (1024 MB, 15 s) POST /sysop/chat" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="700" y="370" width="250" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="sysop-strands" value="&lt;b&gt;Strands Agents&lt;/b&gt; live planner&lt;br&gt;read-only tools, ToolBudget 6 calls" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E6F7F4;strokeColor=#01A88D;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="715" y="400" width="220" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="sysop-fallback" value="&lt;b&gt;Deterministic FallbackPlanner&lt;/b&gt;&lt;br&gt;runs on any live failure, same request,&lt;br&gt;real posts, validated citations" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="715" y="470" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="fn-moderation" value="&lt;b&gt;moderation&lt;/b&gt; (P1)&lt;br&gt;MODERATION_ENABLED off: not deployed" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;align=left;spacingLeft=6;dashed=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="700" y="560" width="250" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="fn-maintenance" value="&lt;b&gt;maintenance&lt;/b&gt; (300 s, no API route)&lt;br&gt;operator invoke only:&lt;br&gt;- seed (bundled sample-data/)&lt;br&gt;- reconcile&lt;br&gt;- verify-model" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ED7100;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="700" y="630" width="250" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="secrets" value="&lt;b&gt;Secrets Manager&lt;/b&gt;&lt;br&gt;session-pepper:&lt;br&gt;session, read, write, sysop&lt;br&gt;cursor-signing-key:&lt;br&gt;community-read, sysop" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#DD344C;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.secrets_manager;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="140" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ssm" value="&lt;b&gt;SSM parameter&lt;/b&gt;&lt;br&gt;nightline-dev-ai-verification&lt;br&gt;(created, read by nothing;&lt;br&gt;AI health is in DynamoDB)" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#E7157B;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.systems_manager;" vertex="1" parent="1">
+          <mxGeometry x="1080" y="330" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Data stack -->
+        <mxCell id="stack-data" value="CDK stack: nightline-dev-data" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8F8F8;strokeColor=#666666;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="120" width="420" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="dynamodb" value="&lt;b&gt;DynamoDB single table&lt;/b&gt;&lt;br&gt;nightline-&amp;lt;env&amp;gt;-main (dev: nightline-dev-main)&lt;br&gt;on-demand, PITR, deletion protection&lt;br&gt;GetItem, bounded Query, BatchGet; no Scan" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#C925D1;strokeColor=#ffffff;dashed=0;labelPosition=right;verticalLabelPosition=middle;verticalAlign=middle;align=left;spacingLeft=4;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.dynamodb;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="170" width="60" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="gsi-boardroots" value="GSI &lt;b&gt;BoardRoots&lt;/b&gt;: root posts per board, newest first" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F9EAFB;strokeColor=#C925D1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="260" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gsi-threadreplies" value="GSI &lt;b&gt;ThreadReplies&lt;/b&gt;: replies per thread, oldest first" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F9EAFB;strokeColor=#C925D1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="315" width="380" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="gsi-reports" value="GSI &lt;b&gt;ReportsByStatus&lt;/b&gt; (P1, moderation only): not deployed" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C925D1;dashed=1;fontSize=11;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="370" width="380" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Bedrock -->
+        <mxCell id="bedrock" value="&lt;b&gt;Amazon Bedrock&lt;/b&gt;&lt;br&gt;amazon.nova-lite-v1:0&lt;br&gt;Converse (bedrock:InvokeModel)&lt;br&gt;AWS managed, outside the stacks" style="sketch=0;outlineConnect=0;fontColor=#232F3E;gradientColor=none;fillColor=#01A88D;strokeColor=#ffffff;dashed=0;verticalLabelPosition=bottom;verticalAlign=top;align=center;html=1;fontSize=11;fontStyle=0;aspect=fixed;shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.bedrock;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="560" width="60" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: request path -->
+        <mxCell id="e-browser-amplify" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;" edge="1" parent="1" source="browser" target="amplify">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-amplify-apigw" value="/api/* proxy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="amplify" target="apigw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-api-session" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="apigw" target="fn-session">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-api-read" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="apigw" target="fn-read">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-api-write" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="apigw" target="fn-write">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-api-sysop" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="apigw" target="fn-sysop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-api-moderation" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="apigw" target="fn-moderation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: data -->
+        <mxCell id="e-lambdas-dynamodb" value="item reads, bounded Queries, conditional writes and transactions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0.5;exitY=0;entryX=0;entryY=0.5;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="lambdas" target="dynamodb">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="825" y="104" />
+              <mxPoint x="1265" y="104" />
+              <mxPoint x="1265" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Edges: secrets -->
+        <mxCell id="e-session-secrets" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#DD344C;" edge="1" parent="1" source="fn-session" target="secrets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-read-secrets" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#DD344C;" edge="1" parent="1" source="fn-read" target="secrets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-write-secrets" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#DD344C;" edge="1" parent="1" source="fn-write" target="secrets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-sysop-secrets" value="GetSecretValue" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.1;entryX=0;entryY=0.5;strokeColor=#DD344C;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fn-sysop" target="secrets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-moderation-secrets" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#DD344C;" edge="1" parent="1" source="fn-moderation" target="secrets">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: Bedrock -->
+        <mxCell id="e-strands-bedrock" value="Converse, only when live AI is verified" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.8;entryX=0.5;entryY=0;strokeColor=#01A88D;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="sysop-strands" target="bedrock">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1490" y="444" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-maint-bedrock" value="verify-model: GetFoundationModel&lt;br&gt;(control plane, generates no text)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#01A88D;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fn-maintenance" target="bedrock">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1400" y="680" />
+              <mxPoint x="1400" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Edges: logs -->
+        <mxCell id="e-api-logs" value="access logs&lt;br&gt;(no headers, bodies, IPs)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#E7157B;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="apigw" target="cloudwatch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-lambdas-logs" value="StructuredLogger&lt;br&gt;+ EMF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0;exitY=0.82;entryX=1;entryY=0.5;strokeColor=#E7157B;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="lambdas" target="cloudwatch">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Kiro dev-time lane -->
+        <mxCell id="lane-kiro" value="Dev time: Kiro (not deployed)" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#999999;fontColor=#333333;startSize=30;" vertex="1" parent="1">
+          <mxGeometry x="20" y="890" width="1720" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-specs" value="&lt;b&gt;Specs&lt;/b&gt;&lt;br&gt;.kiro/specs/nightline/&lt;br&gt;requirements, design, tasks&lt;br&gt;(28 of 29 top-level tasks done)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="70" y="910" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-steering" value="&lt;b&gt;Steering&lt;/b&gt;&lt;br&gt;.kiro/steering/: product, architecture, coding-standards, security, ui-design (frontend/**)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="345" y="910" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-hooks" value="&lt;b&gt;Hooks&lt;/b&gt;&lt;br&gt;.kiro/hooks/: backend pytest, frontend lint, typecheck, API contract, protected-write guard, staged secret scan, security review" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="620" y="910" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-agents" value="&lt;b&gt;Custom agents&lt;/b&gt;&lt;br&gt;.kiro/agents/: nightline-specialist, nightline-qa-security-reviewer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="895" y="910" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-awsdocs-mcp" value="&lt;b&gt;AWS Documentation MCP server&lt;/b&gt;&lt;br&gt;stdio; started and listed tools in a probe (docs/kiro-usage.md); workspace mcp.json not in the repo" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="910" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-backend-mcp" value="&lt;b&gt;backend/mcp adapter&lt;/b&gt; (P2, optional)&lt;br&gt;local stdio only, MCP_ENABLED; not in any Lambda asset; calls the same backend/services" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#999999;fontColor=#333333;align=left;spacingLeft=6;verticalAlign=top;fontSize=11;arcSize=6;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1445" y="910" width="260" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="kiro-note" value="Kiro works on the repository only. CDK synth runs locally; cdk diff, deploy, seed, and verify-model run from infrastructure/ only with the owner's approval (docs/deployment.md)." style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontSize=11;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="70" y="1030" width="1630" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

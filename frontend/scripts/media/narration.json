@@ -1,0 +1,86 @@
+{
+  "description": "NIGHTLINE demo narration. Segments play in order; record.spec.ts performs each segment's action and then waits for at least the segment's audio length. The sysop-answer segment has two wordings: text (FALLBACK badge) and liveText (LIVE AI badge). The recording picks the one that matches the badge it actually showed.",
+  "voice": { "engine": "neural", "voiceId": "Joanna", "outputFormat": "mp3", "region": "us-east-1" },
+  "segments": [
+    {
+      "id": "intro",
+      "action": "Open / on the live site, turn CRT effects off, wait for BBS ONLINE. Screenshot 01-connection.png.",
+      "screenshot": "01-connection.png",
+      "text": "This is NIGHTLINE, a resurrection of the dial-up bulletin board system, built for Kiroween 2026 in the Resurrection category. It is running live on AWS. The connection screen dials in and reports BBS online."
+    },
+    {
+      "id": "guest-entry",
+      "action": "Click Enter BBS, type a unique guest handle, click Enter as guest. Lands on Boards. Screenshot 02-boards.png.",
+      "screenshot": "02-boards.png",
+      "text": "Callers enter as a guest with a handle. No password, no profile, no avatar. There are five fixed boards, chosen by people. No feed and no ranking."
+    },
+    {
+      "id": "thread",
+      "action": "Open Tech Talk, then open the first thread. Screenshot 03-thread.png.",
+      "screenshot": "03-thread.png",
+      "text": "Here is Tech Talk. Each thread is one root post with flat replies, read in posting order."
+    },
+    {
+      "id": "compose",
+      "action": "Back to board, Start a new discussion, fill a Demo post title and message (screenshot 04-compose.png), click Post message, open the new thread.",
+      "screenshot": "04-compose.png",
+      "text": "Now I publish a real post. It goes through API Gateway to a Lambda function, and is written to DynamoDB in one transaction, together with its search entries."
+    },
+    {
+      "id": "reply",
+      "action": "Reply to this thread, fill the reply, Post reply, then reload the thread page to show both persisted.",
+      "text": "And a reply. The server takes the board and the thread from the stored root post, never from the browser. After a full reload, both are still there."
+    },
+    {
+      "id": "sysop-ask",
+      "action": "Open Sysop, type What is everyone discussing today? and click Ask the Sysop. Wait for the answer; if the badge is FALLBACK, ask once more.",
+      "text": "Next, the System Operator. I ask: what is everyone discussing today? The Sysop can only call read-only tools that retrieve NIGHTLINE posts, within a fixed budget."
+    },
+    {
+      "id": "sysop-answer",
+      "action": "Show the answer, mode badge, and citations. Screenshot 05-sysop-answer.png. The wording depends on the badge shown.",
+      "screenshot": "05-sysop-answer.png",
+      "text": "The badge reads FALLBACK. This is the deterministic fallback: an extractive answer built from real retrieved posts, with no generative AI. Every citation is checked against the retrieved posts before it is shown.",
+      "liveText": "The badge reads LIVE AI. This answer came from Amazon Bedrock, using Nova Lite through Strands Agents, and it is grounded in the posts the Sysop retrieved. Every citation is checked against those posts before it is shown."
+    },
+    {
+      "id": "citation",
+      "action": "Click the first citation; the cited thread opens.",
+      "text": "Opening a citation goes straight to the cited thread."
+    },
+    {
+      "id": "commands",
+      "action": "Type BOARDS in the Command field and press Enter, then SEARCH serverless. Screenshot 06-terminal-commands.png.",
+      "screenshot": "06-terminal-commands.png",
+      "text": "Every screen also has a terminal command. BOARDS lists the boards. SEARCH serverless runs a bounded keyword search: a fixed number of index queries, no table scan, and it says when results may be incomplete."
+    },
+    {
+      "id": "status",
+      "action": "Open Status. Screenshot 07-status.png.",
+      "screenshot": "07-status.png",
+      "text": "The status screen shows only values the server can verify. Anything it cannot verify reads unavailable."
+    },
+    {
+      "id": "codebreaker",
+      "action": "Open Game (CODEBREAKER). Screenshot 08-codebreaker.png.",
+      "screenshot": "08-codebreaker.png",
+      "text": "CODEBREAKER is the door game, a code-guessing game that runs in the browser."
+    },
+    {
+      "id": "library",
+      "action": "Open Library (FILE AREA). Screenshot 09-file-library.png. Then log out.",
+      "screenshot": "09-file-library.png",
+      "text": "And the file area is a small curated library. A file is listed as available only after its size and checksum match."
+    },
+    {
+      "id": "architecture",
+      "action": "Show a static architecture slide rendered in the browser (not the live site).",
+      "text": "Under the hood: a React terminal on Amplify Hosting proxies the API to API Gateway. Python Lambda functions share one DynamoDB table. The Sysop uses Amazon Bedrock with Strands Agents, plus a deterministic fallback. All of it is defined in AWS CDK."
+    },
+    {
+      "id": "kiro",
+      "action": "Show a static Kiro workflow slide rendered in the browser.",
+      "text": "It was built in Kiro: specs for requirements, design, and tasks; steering files for product, architecture, and security rules; hooks that run checks and guard secrets; two custom agents, one to build and one to review; MCP servers for AWS documentation; and property-based tests. Thanks for calling NIGHTLINE."
+    }
+  ]
+}
