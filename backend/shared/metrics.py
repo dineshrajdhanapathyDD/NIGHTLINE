@@ -59,7 +59,8 @@ OTHER_OUTCOME = "other"
 _ROUTE_RE = re.compile(r"^(GET|HEAD|POST|PUT|PATCH|DELETE) /[A-Za-z0-9/{}_.-]{0,80}$")
 
 REQUEST_OUTCOMES = frozenset({"success", "client_error", "throttled", "server_error"})
-TOOL_OUTCOMES = frozenset({"ok", "invalid", "error", "denied", "rejected", "budget_exhausted", "timeout"})
+TOOL_OUTCOMES = frozenset({"ok", "bounded", "invalid", "error", "denied", "rejected", "budget_exhausted",
+                           "timeout"})
 # Sysop tools (design 10.4; P1 flag_post). Kept here, not imported from tools/,
 # so shared/ stays independent of agents and tools.
 KNOWN_TOOLS = frozenset({
@@ -206,13 +207,13 @@ def default_emitter() -> MetricsEmitter:
 
 
 def emit_sysop_fallback(*, route: object = None, emitter: MetricsEmitter | None = None) -> None:
-    """Helper for the Sysop orchestrator (not wired yet)."""
+    """Called by ``agents.orchestrator`` for every answer returned in fallback mode."""
     (emitter or default_emitter()).sysop_fallback(route=route)
 
 
 def emit_tool_outcome(*, tool: object, outcome: object, latency_ms: object = None,
                       emitter: MetricsEmitter | None = None) -> None:
-    """Helper for Sysop tools (not wired yet)."""
+    """Called by ``CommunityTools`` and ``FlagPostTool`` for every tool call."""
     (emitter or default_emitter()).tool_outcome(tool=tool, outcome=outcome, latency_ms=latency_ms)
 
 

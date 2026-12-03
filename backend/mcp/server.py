@@ -73,6 +73,7 @@ from shared import request_context  # noqa: E402
 from shared.config import ConfigError, load_feature_flags  # noqa: E402
 from shared.errors import to_safe_error  # noqa: E402
 from shared.logging import StructuredLogger  # noqa: E402
+from shared.metrics import MetricsEmitter  # noqa: E402
 from tools.budget import ToolBudget  # noqa: E402
 from tools.community_tools import CommunityTools, unknown_tool  # noqa: E402
 from tools.flag_post import (  # noqa: E402
@@ -175,7 +176,7 @@ class NightlineMcpAdapter:
         repo = deps.repository
         return CommunityTools(BoardService(repo, keyring), ThreadService(repo, keyring),
                               SearchService(repo, keyring, clock=deps.clock),
-                              clock=deps.clock, logger=deps.logger)
+                              clock=deps.clock, logger=deps.logger, metrics=_NO_METRICS)
 
     def _flag_post(self, arguments: Any, keyring: Any, budget: ToolBudget) -> dict[str, Any]:
         deps = self._deps
@@ -184,8 +185,13 @@ class NightlineMcpAdapter:
         rate_limiter(deps).check(identity.session_id, RateOperation.REPORT)  # 429 like HTTP
         moderation = ModerationService(deps.repository, keyring, enabled=True, clock=deps.clock)
         tool = FlagPostTool(moderation, identity, FlagIntent(args["postId"], args["reason"]),
-                            clock=deps.clock, logger=deps.logger)
+                            clock=deps.clock, logger=deps.logger, metrics=_NO_METRICS)
         return tool.call(args, budget)
+
+
+# EMF metrics are Lambda stdout lines; here stdout is the MCP JSON-RPC channel, so the
+# adapter's tool calls emit none (tool logs still go to the configured stderr logger).
+_NO_METRICS = MetricsEmitter(enabled=False)
 
 
 def _ms(started: float) -> float:

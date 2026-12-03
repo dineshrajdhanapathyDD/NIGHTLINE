@@ -143,6 +143,7 @@ describe("/game route", () => {
     statusEnabled: false,
     gameEnabled: false,
     fileLibraryEnabled: false,
+    demoEnabled: false,
   };
 
   it("renders GameWindow only when the game flag is on", () => {

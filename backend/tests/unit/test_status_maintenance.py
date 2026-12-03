@@ -26,11 +26,13 @@ from repositories.ports import (
     SearchMaintenanceRepository,
     SearchTerm,
 )
+from agents.strands_adapter import model_fingerprint, use_live_planner
 from services import maintenance as m
 from services.maintenance import MaintenanceService
 from services.status import StatusService, version_from_env
 from services.tokenize import search_terms
 from shared.clock import FixedClock, is_timestamp
+from shared.config import AiConfig
 from shared.logging import ALLOWED_FIELDS, StructuredLogger
 
 CLOCK_START = datetime(2025, 4, 1, 12, 0, tzinfo=timezone.utc)
@@ -159,18 +161,70 @@ def test_status_invalid_counter_is_unavailable():
     assert body["unavailable"] == ["counts.threads"]
 
 
-@pytest.mark.parametrize(("stored", "configured", "expected"), [
-    (AiHealth("live", NOW, "verified model abc in 123456789012"), True, ("live", NOW)),
-    (AiHealth("live", NOW), False, ("fallback", NOW)),
-    (AiHealth("fallback", NOW, "verification_failed"), True, ("fallback", NOW)),
-    (AiHealth("unavailable", NOW), True, ("unavailable", NOW)),
-])
-def test_status_ai_state_from_health_record(stored, configured, expected):
+MODEL = "anthropic.example-model-v1:0"
+REGION = "eu-west-1"
+LIVE_AI = AiConfig(live_ai_enabled=True, bedrock_model_id=MODEL)
+FINGERPRINT = model_fingerprint(MODEL, REGION)
+
+
+def _status_ai(stored: AiHealth, ai_config: AiConfig = LIVE_AI, region: str | None = REGION,
+               clock_at: datetime = CLOCK_START) -> dict:
     repo = _empty_repo()
     repo.put_ai_health(stored)
-    body = StatusService(repo, live_ai_configured=configured, version="v").status()
-    assert body["ai"] == {"status": expected[0], "checkedAt": expected[1]}
-    assert "123456789012" not in json.dumps(body) and "reason" not in body["ai"]
+    body = StatusService(repo, ai_config=ai_config, region=region, version="v",
+                         clock=FixedClock(clock_at)).status()
+    assert "reason" not in body["ai"] and FINGERPRINT not in json.dumps(body)
+    return body["ai"]
+
+
+@pytest.mark.parametrize(("stored", "ai_config", "expected"), [
+    (AiHealth("live", NOW, FINGERPRINT), LIVE_AI, ("live", NOW)),
+    (AiHealth("live", NOW, FINGERPRINT), AiConfig(), ("fallback", NOW)),
+    (AiHealth("live", NOW, FINGERPRINT), AiConfig(live_ai_enabled=False, bedrock_model_id=MODEL),
+     ("fallback", NOW)),
+    (AiHealth("live", NOW, "verified model abc in 123456789012"), LIVE_AI, ("fallback", NOW)),
+    (AiHealth("fallback", NOW, "verification_failed"), LIVE_AI, ("fallback", NOW)),
+    (AiHealth("unavailable", NOW), LIVE_AI, ("unavailable", NOW)),
+])
+def test_status_ai_state_from_health_record(stored, ai_config, expected):
+    ai = _status_ai(stored, ai_config)
+    assert ai == {"status": expected[0], "checkedAt": expected[1]}
+    assert "123456789012" not in json.dumps(ai)
+
+
+def test_status_live_health_older_than_seven_days_reports_fallback():
+    checked = "2025-03-25T11:59:59.000Z"  # 7 days and 1 s before CLOCK_START
+    assert _status_ai(AiHealth("live", checked, FINGERPRINT)) == {"status": "fallback",
+                                                                  "checkedAt": checked}
+    at_limit = "2025-03-25T12:00:00.000Z"
+    assert _status_ai(AiHealth("live", at_limit, FINGERPRINT))["status"] == "live"
+
+
+def test_status_live_health_for_other_model_or_region_reports_fallback():
+    other_model = AiConfig(live_ai_enabled=True, bedrock_model_id="anthropic.other-model-v2:0")
+    assert _status_ai(AiHealth("live", NOW, FINGERPRINT), other_model)["status"] == "fallback"
+    assert _status_ai(AiHealth("live", NOW, FINGERPRINT), region="us-east-1")["status"] == "fallback"
+    assert _status_ai(AiHealth("live", NOW, FINGERPRINT), region=None)["status"] == "fallback"
+    # A record dated in the future is not trusted either.
+    future = "2025-04-02T12:00:00.000Z"
+    assert _status_ai(AiHealth("live", future, FINGERPRINT))["status"] == "fallback"
+
+
+@pytest.mark.parametrize("stored", [
+    AiHealth("live", NOW, FINGERPRINT),
+    AiHealth("live", "2025-03-20T00:00:00.000Z", FINGERPRINT),
+    AiHealth("live", NOW, model_fingerprint(MODEL, "us-east-1")),
+    AiHealth("live", "not-a-timestamp", FINGERPRINT),
+    AiHealth("fallback", NOW, "MODEL_NOT_FOUND"),
+])
+def test_status_live_matches_sysop_live_decision(stored):
+    """Status says live exactly when the orchestrator would use the live planner."""
+    repo = _empty_repo()
+    repo.put_ai_health(stored)
+    clock = FixedClock(CLOCK_START)
+    body = StatusService(repo, ai_config=LIVE_AI, region=REGION, version="v", clock=clock).status()
+    sysop_live = use_live_planner(LIVE_AI, repo, region=REGION, clock=clock)
+    assert (body["ai"]["status"] == "live") is sysop_live
 
 
 def test_status_unknown_or_unreadable_ai_health_is_unavailable():

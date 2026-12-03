@@ -54,17 +54,20 @@ function errorsFrom(error: unknown): FormErrors {
 const INPUT = "min-h-11 w-full max-w-md border border-border bg-surface px-3 text-text-bright";
 const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center border px-4 disabled:opacity-60";
 
+export const LOCAL_DEMO_NOTICE =
+  "Demo accounts are not available in LOCAL MODE. Local_Mode supports guest entry only; demo access needs the deployed NIGHTLINE server.";
+
 export interface EnterRouteProps {
   /**
-   * Shows the demo entry form. There is no public demo flag in the build
-   * configuration yet, so the route keeps this off; the server still decides
-   * whether demo access exists.
+   * Shows the demo entry section (public `VITE_DEMO_ENABLED`). Display only:
+   * the server decides whether demo access exists and enforces every check.
+   * In Local_Mode, which always refuses demo access, a notice replaces the form.
    */
   readonly demoEnabled?: boolean;
 }
 
 export function EnterRoute({ demoEnabled = false }: EnterRouteProps) {
-  const { client } = useFeatures();
+  const { client, config } = useFeatures();
   const { status, notice, signIn } = useSession();
   const navigate = useNavigate();
   const ids = useId();
@@ -194,7 +197,18 @@ export function EnterRoute({ demoEnabled = false }: EnterRouteProps) {
         </div>
       </form>
 
-      {demoEnabled && (
+      {demoEnabled && config.localMode && (
+        <section aria-labelledby="demo-title" className="flex flex-col gap-2">
+          <h2 id="demo-title" className="text-lg text-text-bright">
+            Demo account
+          </h2>
+          <p className="border border-info px-3 py-2 text-info" data-testid="demo-local-notice">
+            {LOCAL_DEMO_NOTICE}
+          </p>
+        </section>
+      )}
+
+      {demoEnabled && !config.localMode && (
         <form
           className="flex flex-col gap-2"
           onSubmit={(e) => void onDemoSubmit(e)}

@@ -11,7 +11,8 @@ export interface CommandHistoryProps {
 /** Wrap at whitespace, break long tokens inside the region, keep author line breaks. */
 const TEXT = "whitespace-pre-wrap [overflow-wrap:anywhere]";
 
-function HelpListing({ config }: { config: AppConfig }) {
+/** HELP output from COMMAND_HELP; shared by the transcript and the `/terminal` home view. */
+export function HelpListing({ config }: { config: AppConfig }) {
   return (
     <dl className="grid gap-2">
       {COMMAND_HELP.map((help) => {

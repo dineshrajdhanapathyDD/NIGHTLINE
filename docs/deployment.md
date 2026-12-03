@@ -234,30 +234,16 @@ No model is chosen or named by this project. To enable live AI:
 3. **Deploy with the identifier** through sections 4 to 7, adding `-c liveAiEnabled=true -c bedrockModelId=<exact id>` and, for profiles, `-c bedrockProfileRegions=<regions>` (and `-c bedrockUnderlyingModelId=<model>` for an application inference profile). This grants `bedrock:InvokeModel` only to the Sysop role and only on the named resources.
 4. **Run the verification job.** Until a `live` AI health record exists for the same identifier and Region, Sysop answers in fallback.
 
-**Current wiring gap:** `backend/services/model_verification.py` (`ModelVerificationJob`) is implemented and unit-tested, but it is **not wired into the maintenance handler**. `backend/handlers/maintenance.py` accepts only `{"action": "seed"}` and `{"action": "reconcile"}` and rejects anything else, and the maintenance role has no Bedrock permission. No Lambda, schedule, or CLI entry point runs the job. The job also does not write the `nightline-<env>-ai-verification` SSM parameter; AI health lives in the DynamoDB item `SYSTEM#AI_HEALTH` / `STATE`.
-
-Until it is wired in, run the job from an operator workstation with approval (it makes read-only Bedrock control-plane calls and one `PutItem`). From `backend/` with its virtual environment active:
+The job (`backend/services/model_verification.py`, `ModelVerificationJob`) runs as the maintenance action `verify-model`. It uses the function's `LIVE_AI_ENABLED`, `BEDROCK_MODEL_ID`, and the runtime `AWS_REGION` (the Region the function is deployed in, that is `targetRegion`). It makes only `bedrock:GetFoundationModel` (and `bedrock:GetInferenceProfile` for a profile) calls, which the maintenance role is granted on the configured model only, then writes the DynamoDB item `SYSTEM#AI_HEALTH` / `STATE` with one `PutItem`. It does not write the `nightline-<env>-ai-verification` SSM parameter. With approval, invoke it like the seed in section 11:
 
 ```powershell
-$env:TABLE_NAME = "nightline-$env:NIGHTLINE_ENV-main"
-$env:LIVE_AI_ENABLED = "true"
-$env:BEDROCK_MODEL_ID = "<the same exact id that was deployed>"
-@'
-import os
-import boto3
-from repositories.dynamo import DynamoTable, create_dynamo_repository
-from services.model_verification import ModelVerificationJob
-from shared.config import load_ai_config
-
-region = os.environ["TARGET_REGION"]
-repo = create_dynamo_repository(DynamoTable(boto3.client("dynamodb", region_name=region), os.environ["TABLE_NAME"]))
-job = ModelVerificationJob(load_ai_config(os.environ), boto3.client("bedrock", region_name=region), repo, region=region)
-result = job.run()
-print(result.status, result.reason, result.checked_at)
-'@ | python -
+Set-Content -Path "$env:TEMP\nightline-verify.json" -Value '{"action":"verify-model"}' -NoNewline -Encoding ascii
+aws lambda invoke --function-name "nightline-$env:NIGHTLINE_ENV-maintenance" --region $env:TARGET_REGION `
+  --payload "fileb://$env:TEMP/nightline-verify.json" "$env:TEMP\nightline-verify-out.json"
+Get-Content "$env:TEMP\nightline-verify-out.json"
 ```
 
-`live None <timestamp>` means verified. `fallback <REASON>` gives a safe reason code (for example `MODEL_NOT_ACTIVE` or `REGION_MISMATCH`); Sysop stays in fallback. The record counts as fresh for 7 days (`HEALTH_MAX_AGE` in `backend/agents/strands_adapter.py`), so rerun the job at least weekly or Sysop returns to fallback. Run section 7 again; the `AI health` item should be `ok`.
+The result is `{"ok": true, "action": "verify-model", "result": {"status", "reason", "checked_at"}}`. `"status": "live"` with `"reason": null` means verified. The model identifier and account never appear in the result or logs. This path has not been run against AWS yet. `"status": "fallback"` comes with a safe reason code (for example `MODEL_NOT_ACTIVE`, `ACCESS_DENIED`, or `REGION_MISMATCH`); Sysop stays in fallback, and `/system/status` reports `fallback` too. The record counts as fresh for 7 days (`HEALTH_MAX_AGE` in `backend/agents/strands_adapter.py`), so rerun the job at least weekly or Sysop returns to fallback. Run section 7 again; the `AI health` item should be `ok`.
 
 ## 11. Seed the boards
 

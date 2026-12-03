@@ -54,8 +54,42 @@ export interface NightlineConfig {
    * the per-file download headers are added, and VITE_FILE_LIBRARY_ENABLED=true.
    */
   readonly fileLibraryEnabled: boolean;
+  /** P1 status screen (`-c statusEnabled=true`). Default false. Sets STATUS_ENABLED and VITE_STATUS_ENABLED. */
+  readonly statusEnabled: boolean;
+  /** P1 CODEBREAKER (`-c gameEnabled=true`). Default false. Sets GAME_ENABLED and VITE_GAME_ENABLED. */
+  readonly gameEnabled: boolean;
+  /** Optional demo access. Undefined (the default) means demo is off and nothing is granted. */
+  readonly demo?: DemoConfig;
   /** Optional public NIGHTLINE_VERSION. */
   readonly version?: string;
+}
+
+/**
+ * Server-configured demo access (design 9.2; security steering "Demo access").
+ * Holds handles, roles, and a parameter reference only, never a credential value.
+ */
+export interface DemoConfig {
+  readonly nonPrivilegedEnabled: boolean;
+  readonly privilegedEnabled: boolean;
+  /** Comma-separated handles for DEMO_HANDLE_ALLOWLIST. */
+  readonly handleAllowlist: string;
+  /** JSON object handle -> member|moderator for DEMO_HANDLE_ROLE_MAP. */
+  readonly handleRoleMap: string;
+  /** Exact reference to the moderator credential; present only with privilegedEnabled. */
+  readonly credential?: DemoCredential;
+}
+
+export interface DemoCredential {
+  /** Value of DEMO_CREDENTIAL_PARAMETER: an SSM parameter name or ARN, or a Secrets Manager secret ARN. */
+  readonly parameter: string;
+  readonly service: "ssm" | "secretsmanager";
+  /**
+   * For SSM, the parameter path after `parameter/` (the ARN is built from the
+   * target partition, Region, and account). For Secrets Manager, the full ARN.
+   */
+  readonly resource: string;
+  /** Customer managed KMS key ARN for an SSM SecureString (kms:Decrypt via SSM only). */
+  readonly kmsKeyArn?: string;
 }
 
 /** Context key and environment variable for each setting. Context wins over the environment. */
@@ -77,6 +111,18 @@ export const SETTINGS = {
   moderationEnabled: { context: "moderationEnabled" },
   /** Context only, for the same reason as moderationEnabled. */
   fileLibraryEnabled: { context: "fileLibraryEnabled" },
+  statusEnabled: { context: "statusEnabled" },
+  gameEnabled: { context: "gameEnabled" },
+  /** Demo access: context only, so backend DEMO_* values in the shell never change infrastructure. */
+  demoAuthEnabled: { context: "demoAuthEnabled" },
+  demoNonPrivilegedEnabled: { context: "demoNonPrivilegedEnabled" },
+  demoPrivilegedEnabled: { context: "demoPrivilegedEnabled" },
+  demoHandleAllowlist: { context: "demoHandleAllowlist" },
+  demoHandleRoleMap: { context: "demoHandleRoleMap" },
+  /** Parameter name or ARN only, never a credential value. */
+  demoCredentialParameter: { context: "demoCredentialParameter" },
+  /** Only for an SSM SecureString encrypted with a customer managed key (aws/ssm needs no grant). */
+  demoCredentialKmsKeyArn: { context: "demoCredentialKmsKeyArn" },
 } as const;
 
 export class ConfigError extends Error {
@@ -198,6 +244,18 @@ export function loadConfig(context: ContextReader, env: NodeJS.ProcessEnv): Nigh
     problems.push(`invalid fileLibraryEnabled "${libraryRaw}": expected true or false`);
   }
 
+  const flag = (key: keyof typeof SETTINGS): boolean => {
+    const raw = readValue(context, env, SETTINGS[key].context) ?? "false";
+    if (raw === "true" || raw === "false") return raw === "true";
+    problems.push(`invalid ${SETTINGS[key].context}: expected true or false`);
+    return false;
+  };
+  const statusEnabled = flag("statusEnabled");
+  const gameEnabled = flag("gameEnabled");
+  const demo = account !== undefined && region !== undefined
+    ? parseDemo((key) => readValue(context, env, SETTINGS[key].context), flag, account, region, problems)
+    : undefined;
+
   const version = readValue(context, env, SETTINGS.version.context, SETTINGS.version.envVar);
   if (version !== undefined && !VERSION_PATTERN.test(version)) {
     problems.push("invalid nightlineVersion: use up to 40 letters, digits, '.', '_', '+', or '-'");
@@ -216,6 +274,9 @@ export function loadConfig(context: ContextReader, env: NodeJS.ProcessEnv): Nigh
     liveAiEnabled,
     moderationEnabled,
     fileLibraryEnabled,
+    statusEnabled,
+    gameEnabled,
+    ...(demo ? { demo } : {}),
     ...(bedrock ? { bedrock } : {}),
     ...(version ? { version } : {}),
   };
@@ -312,6 +373,128 @@ export function parseBedrock(modelId: string, account: string, region: string, p
   }
   if (problems.length > before) return undefined;
   return { modelId, kind, resourceId, foundationModelId, modelRegions };
+}
+
+// Same handle rule as backend/models/validation.py and shared/config.py HANDLE_RE.
+const DEMO_HANDLE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/;
+const DEMO_ROLES = new Set(["member", "moderator"]);
+// SSM parameter names: optional leading "/", letters, digits, and _ . - / (no wildcards).
+const SSM_NAME_PATTERN = /^\/?[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/;
+const SSM_ARN_PATTERN = /^arn:aws[a-z-]*:ssm:(?<region>[a-z0-9-]+):(?<account>\d{12}):parameter\/(?<name>[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*)$/;
+// Full secret ARN including the 6-character suffix, so the grant matches exactly. Only the
+// `arn:aws:secretsmanager:` prefix, which backend/shared/secrets.py routes to Secrets Manager.
+const SECRET_ARN_PATTERN = /^arn:aws:secretsmanager:(?<region>[a-z0-9-]+):(?<account>\d{12}):secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$/;
+const KMS_KEY_ARN_PATTERN = /^arn:aws[a-z-]*:kms:(?<region>[a-z0-9-]+):(?<account>\d{12}):key\/[A-Za-z0-9-]{1,128}$/;
+const DEMO_KEYS = ["demoNonPrivilegedEnabled", "demoPrivilegedEnabled", "demoHandleAllowlist", "demoHandleRoleMap",
+  "demoCredentialParameter", "demoCredentialKmsKeyArn"] as const;
+
+/**
+ * Demo access settings. Undefined unless `demoAuthEnabled=true`; any other demo
+ * key without it is an error, so a half-configured demo never deploys. Problem
+ * messages name the setting but never repeat its value.
+ */
+export function parseDemo(read: (key: keyof typeof SETTINGS) => string | undefined,
+                          flag: (key: keyof typeof SETTINGS) => boolean, account: string, region: string,
+                          problems: string[]): DemoConfig | undefined {
+  if (!flag("demoAuthEnabled")) {
+    const stray = DEMO_KEYS.filter((k) => read(k) !== undefined && read(k) !== "false");
+    if (stray.length > 0) problems.push(`${stray.join(", ")} require demoAuthEnabled=true`);
+    return undefined;
+  }
+  const before = problems.length;
+  const nonPrivilegedEnabled = flag("demoNonPrivilegedEnabled");
+  const privilegedEnabled = flag("demoPrivilegedEnabled");
+  if (!nonPrivilegedEnabled && !privilegedEnabled) {
+    problems.push("demoAuthEnabled=true requires demoNonPrivilegedEnabled=true or demoPrivilegedEnabled=true");
+  }
+
+  const handles = (read("demoHandleAllowlist") ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+  if (handles.length === 0) problems.push("demoAuthEnabled=true requires demoHandleAllowlist");
+  if (handles.some((h) => !DEMO_HANDLE_PATTERN.test(h))) problems.push("invalid demoHandleAllowlist: handles must match the handle rule");
+  const allowed = new Set(handles.map((h) => h.toLowerCase()));
+
+  const roleMapRaw = read("demoHandleRoleMap");
+  let roles: string[] = [];
+  if (roleMapRaw === undefined) {
+    problems.push("demoAuthEnabled=true requires demoHandleRoleMap");
+  } else {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(roleMapRaw);
+    } catch {
+      parsed = undefined;
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      problems.push("invalid demoHandleRoleMap: expected a JSON object of handle to member or moderator");
+    } else {
+      const entries = Object.entries(parsed as Record<string, unknown>);
+      if (entries.some(([h, r]) => typeof r !== "string" || !DEMO_ROLES.has(r) || !allowed.has(h.toLowerCase()))) {
+        problems.push("invalid demoHandleRoleMap: every handle must be allowlisted and map to member or moderator");
+      }
+      roles = entries.map(([, r]) => String(r));
+    }
+  }
+  if (privilegedEnabled && !roles.includes("moderator")) {
+    problems.push("demoPrivilegedEnabled=true requires a moderator entry in demoHandleRoleMap");
+  }
+  if (nonPrivilegedEnabled && !roles.includes("member")) {
+    problems.push("demoNonPrivilegedEnabled=true requires a member entry in demoHandleRoleMap");
+  }
+
+  const parameter = read("demoCredentialParameter");
+  const kmsKeyArn = read("demoCredentialKmsKeyArn");
+  let credential: DemoCredential | undefined;
+  if (privilegedEnabled && parameter === undefined) {
+    problems.push("demoPrivilegedEnabled=true requires demoCredentialParameter (a parameter name or ARN)");
+  } else if (!privilegedEnabled && (parameter !== undefined || kmsKeyArn !== undefined)) {
+    problems.push("demoCredentialParameter and demoCredentialKmsKeyArn apply only with demoPrivilegedEnabled=true");
+  } else if (parameter !== undefined) {
+    credential = parseDemoCredential(parameter, kmsKeyArn, account, region, problems);
+  }
+  if (problems.length > before) return undefined;
+  return {
+    nonPrivilegedEnabled, privilegedEnabled, handleAllowlist: handles.join(","), handleRoleMap: roleMapRaw as string,
+    ...(credential ? { credential } : {}),
+  };
+}
+
+function parseDemoCredential(parameter: string, kmsKeyArn: string | undefined, account: string, region: string,
+                             problems: string[]): DemoCredential | undefined {
+  const sameTarget = (g: Record<string, string> | undefined, what: string): boolean => {
+    if (g?.region !== region || g?.account !== account) {
+      problems.push(`${what} must be in targetAccount and targetRegion`);
+      return false;
+    }
+    return true;
+  };
+  let credential: DemoCredential | undefined;
+  const secret = SECRET_ARN_PATTERN.exec(parameter);
+  const ssmArn = SSM_ARN_PATTERN.exec(parameter);
+  if (secret) {
+    if (sameTarget(secret.groups, "demoCredentialParameter")) {
+      credential = { parameter, service: "secretsmanager", resource: parameter };
+    }
+  } else if (ssmArn) {
+    if (sameTarget(ssmArn.groups, "demoCredentialParameter")) {
+      credential = { parameter, service: "ssm", resource: ssmArn.groups!.name! };
+    }
+  } else if (!parameter.startsWith("arn:") && parameter.length <= 1011 && SSM_NAME_PATTERN.test(parameter)) {
+    credential = { parameter, service: "ssm", resource: parameter.replace(/^\//, "") };
+  } else {
+    problems.push("invalid demoCredentialParameter: expected an SSM parameter name or ARN, or a full Secrets Manager "
+      + "secret ARN (a reference, never the credential itself)");
+  }
+  if (kmsKeyArn !== undefined) {
+    const key = KMS_KEY_ARN_PATTERN.exec(kmsKeyArn);
+    if (credential?.service !== "ssm") {
+      problems.push("demoCredentialKmsKeyArn applies only to an SSM SecureString demoCredentialParameter");
+    } else if (!key) {
+      problems.push("invalid demoCredentialKmsKeyArn: expected a KMS key ARN (key/<id>)");
+    } else if (sameTarget(key.groups, "demoCredentialKmsKeyArn") && credential) {
+      credential = { ...credential, kmsKeyArn };
+    }
+  }
+  return credential;
 }
 
 /** `nightline-<env>-<purpose>`; lowercase letters, digits, and single hyphens only. */

@@ -61,6 +61,7 @@ from shared.clock import Clock, SystemClock, now_timestamp
 from shared.config import AiConfig
 from shared.errors import ErrorCode, SafeError
 from shared.logging import StructuredLogger
+from shared.metrics import MetricsEmitter, emit_sysop_fallback
 from tools.budget import BudgetBound, BudgetExhausted, ToolBudget
 from tools.community_tools import _REGISTRY as TOOL_REGISTRY
 from tools.flag_post import FLAG_POST, FlagIntent, FlagPostTool, SysopTools, extract_flag_intent
@@ -145,8 +146,10 @@ class SysopOrchestrator:
                  fallback_factory: PlannerFactory | None = None,
                  clock: Clock | None = None, logger: StructuredLogger | None = None,
                  monotonic: Callable[[], float] = time.monotonic,
-                 moderation: Any = None, identity: Any = None) -> None:
+                 moderation: Any = None, identity: Any = None,
+                 metrics: MetricsEmitter | None = None) -> None:
         self._tools = tools
+        self._metrics = metrics
         # P1 flag_post only with an enabled ModerationService (design 10.6).
         self._moderation = moderation if moderation is not None and moderation.enabled else None
         self._identity = identity
@@ -176,7 +179,7 @@ class SysopOrchestrator:
             # User channel and explicit context only; retrieved data never reaches this.
             intent = extract_flag_intent(text, ctx.threadId)
             flag = FlagPostTool(self._moderation, self._identity, intent, clock=self._clock,
-                                logger=self._log)
+                                logger=self._log, metrics=self._metrics)
             runner = SysopTools(self._tools, flag)
         tools = _ReusingTools(runner)
         if flag is not None and flag.intent is not None:
@@ -265,6 +268,8 @@ class SysopOrchestrator:
                         else {"status": "degraded", "reason": reason})
         self._log.info("sysop.request", mode=mode, outcome=outcome, fallback=mode != "live",
                        reasonCategory=reason, resultCount=0, latencyMs=self._elapsed_ms(started))
+        if mode != "live":
+            emit_sysop_fallback(emitter=self._metrics)
         return {"answer": answer, "mode": mode, "citations": [],
                 "observedAt": now_timestamp(self._clock), "availability": availability}
 
@@ -284,6 +289,8 @@ class SysopOrchestrator:
         self._log.info("sysop.request", mode=planned.mode, outcome="ok", fallback=fallback,
                        reasonCategory=reason, resultCount=len(response["citations"]),
                        latencyMs=self._elapsed_ms(started))
+        if response["mode"] != "live":
+            emit_sysop_fallback(emitter=self._metrics)  # counts only; no content
         return response
 
     def _unavailable(self, started: float, tools: _ReusingTools, reason: str | None,

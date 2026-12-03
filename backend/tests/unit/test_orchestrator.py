@@ -426,3 +426,80 @@ def test_handler_total_failure_returns_503_retryable(deps, monkeypatch) -> None:
     assert status == 503 and body["error"]["code"] == "SYSOP_UNAVAILABLE"
     assert res["headers"]["Retry-After"]
     assert "internals" not in res["body"]
+
+
+# --------------------------------------------------------------------------- metrics wiring
+
+
+def _metrics() -> tuple[Any, io.StringIO]:
+    from shared.metrics import MetricsEmitter
+
+    stream = io.StringIO()
+    return MetricsEmitter(stream, enabled=True, clock=FixedClock(NOW)), stream
+
+
+def _metric_records(stream: io.StringIO) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in stream.getvalue().splitlines() if line]
+
+
+def _metered_orchestrator(env: Env, metrics: Any, factory: Any = None) -> SysopOrchestrator:
+    tools = CommunityTools(BoardService(env.repo, KEYRING), ThreadService(env.repo, KEYRING),
+                           SearchService(env.repo, KEYRING, clock=env.clock),
+                           clock=env.clock, logger=env.logger, metrics=metrics)
+    live = (LivePlanner(env.ai, agent_factory=factory, clock=env.clock, logger=env.logger,
+                        region_name=REGION) if factory is not None else None)
+    return SysopOrchestrator(tools, env.repo.work, ai_config=env.ai, status_repo=env.repo,
+                             region=REGION, live_planner=live, clock=env.clock,
+                             logger=env.logger, metrics=metrics)
+
+
+def test_fallback_answer_emits_one_sysop_fallback_metric_without_content() -> None:
+    env = Env(AiConfig(), healthy=False)
+    metrics, stream = _metrics()
+    token = request_context.set_current(request_context.RequestContext("req-metrics-0001",
+                                                                       route="POST /sysop/chat"))
+    try:
+        body = _metered_orchestrator(env, metrics).answer(SECRET_QUESTION)
+    finally:
+        request_context.reset_current(token)
+    assert body["mode"] == "fallback"
+    recs = _metric_records(stream)
+    fallback = [r for r in recs if "SysopFallback" in r]
+    assert len(fallback) == 1
+    assert fallback[0]["route"] == "POST /sysop/chat" and fallback[0]["outcome"] == "fallback"
+    text = stream.getvalue()
+    assert "zebrafishquasar" not in text and "req-metrics-0001" not in text
+    for citation in body["citations"]:
+        assert citation["postId"] not in text
+
+
+def test_live_answer_emits_no_fallback_metric_and_tool_metrics_per_call() -> None:
+    env = Env()
+    metrics, stream = _metrics()
+    factory, _ = scripted(search_then_cite)
+    body = _metered_orchestrator(env, metrics, factory).answer("What do people say about terminals?")
+    assert body["mode"] == "live"
+    recs = _metric_records(stream)
+    assert not [r for r in recs if "SysopFallback" in r]
+    tools = [r for r in recs if "ToolCalls" in r]
+    assert [(r["tool"], r["outcome"]) for r in tools] == [("search_posts", "ok")]
+    assert "terminal" not in stream.getvalue().replace("ToolCalls", "")
+
+
+def test_tool_metrics_cover_invalid_and_unknown_calls() -> None:
+    env = Env(AiConfig(), healthy=False)
+    metrics, stream = _metrics()
+    tools = CommunityTools(BoardService(env.repo, KEYRING), ThreadService(env.repo, KEYRING),
+                           SearchService(env.repo, KEYRING, clock=env.clock),
+                           clock=env.clock, logger=env.logger, metrics=metrics)
+    budget = ToolBudget(env.repo.work)
+    tools.call("list_boards", {}, budget)
+    for name, args in (("read_env", {"name": "SECRET_X"}), ("search_posts", {"query": "x"})):
+        with pytest.raises(SafeError):
+            tools.call(name, args, budget)
+    recs = [r for r in _metric_records(stream) if "ToolCalls" in r]
+    assert [(r["tool"], r["outcome"]) for r in recs] == [
+        ("list_boards", "ok"), ("unknown", "invalid"), ("search_posts", "invalid")]
+    assert all(r["ToolCalls"] == 1 and r["ToolLatencyMs"] >= 0 for r in recs)
+    assert "read_env" not in stream.getvalue() and "SECRET_X" not in stream.getvalue()
+    assert budget.tool_calls == 3  # invalid and unknown calls still count

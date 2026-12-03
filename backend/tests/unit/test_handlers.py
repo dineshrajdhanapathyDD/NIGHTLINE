@@ -301,6 +301,97 @@ def test_maintenance_allowlist(deps):
     for bad in ({"action": "drop"}, {"action": "seed", "extra": 1}, {}, None, "seed",
                 {"action": ["seed"]}, event("GET /boards")):
         assert maintenance.handler(bad) == {"ok": False, "error": "UNSUPPORTED_ACTION"}
+    for bad in ({"action": "verify-model", "modelId": "x"}, {"action": "VERIFY-MODEL"},
+                {"action": "verify_model"}, {"action": "verify-model "}):
+        assert maintenance.handler(bad) == {"ok": False, "error": "UNSUPPORTED_ACTION"}
+
+
+VERIFY_MODEL_ID = "example.text-model-v1:0"  # test-only identifier, not a real model
+VERIFY_REGION = "us-west-2"
+
+
+class FakeBedrock:
+    """Control-plane stand-in: records calls, returns an ACTIVE text model."""
+
+    def __init__(self, region: str, *, error: Exception | None = None) -> None:
+        self.meta = type("Meta", (), {"region_name": region})()
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+        self._error = error
+
+    def get_foundation_model(self, **kwargs: Any) -> dict[str, Any]:
+        self.calls.append(("get_foundation_model", kwargs))
+        if self._error is not None:
+            raise self._error
+        return {"modelDetails": {"modelId": kwargs["modelIdentifier"],
+                                 "modelLifecycle": {"status": "ACTIVE"},
+                                 "outputModalities": ["TEXT"], "inferenceTypesSupported": ["ON_DEMAND"]}}
+
+
+def _verify_deps(deps, *, live: bool = True, region: str | None = VERIFY_REGION, error=None):
+    from dataclasses import replace
+
+    from shared.config import AiConfig
+
+    created: list[FakeBedrock] = []
+
+    def factory(client_region: str) -> FakeBedrock:
+        client = FakeBedrock(client_region, error=error)
+        created.append(client)
+        return client
+
+    ai = AiConfig(live_ai_enabled=live, bedrock_model_id=VERIFY_MODEL_ID)
+    log = io.StringIO()
+    d = replace(deps, config=replace(deps.config, ai=ai), region=region,
+                bedrock_client_factory=factory, logger=StructuredLogger(log))
+    composition.set_dependencies(d)
+    return d, created, log
+
+
+def test_maintenance_verify_model_writes_live_health(deps):
+    from agents.strands_adapter import model_fingerprint, use_live_planner
+    from shared.clock import format_timestamp
+
+    d, created, log = _verify_deps(deps)
+    out = maintenance.handler({"action": "verify-model"})
+    assert out == {"ok": True, "action": "verify-model",
+                   "result": {"status": "live", "reason": None, "checked_at": format_timestamp(NOW)}}
+    assert len(created) == 1 and created[0].meta.region_name == VERIFY_REGION
+    assert created[0].calls == [("get_foundation_model", {"modelIdentifier": VERIFY_MODEL_ID})]
+    health = d.repository.get_ai_health()
+    assert health.status == "live" and health.reason == model_fingerprint(VERIFY_MODEL_ID, VERIFY_REGION)
+    # The record it writes is exactly what the Sysop's live decision accepts.
+    assert use_live_planner(d.config.ai, d.repository, region=VERIFY_REGION, clock=d.clock)
+    assert VERIFY_MODEL_ID not in json.dumps(out) and VERIFY_MODEL_ID not in log.getvalue()
+
+
+def test_maintenance_verify_model_failure_records_fallback_with_safe_reason(deps):
+    class AccessDenied(Exception):
+        response = {"Error": {"Code": "AccessDeniedException", "Message": "arn:aws:iam::123456789012:x"}}
+
+    d, _, log = _verify_deps(deps, error=AccessDenied("provider detail 123456789012"))
+    out = maintenance.handler({"action": "verify-model"})
+    assert out["ok"] is True and out["result"]["status"] == "fallback"
+    assert out["result"]["reason"] == "ACCESS_DENIED"
+    assert d.repository.get_ai_health().status == "fallback"
+    assert "123456789012" not in json.dumps(out) + log.getvalue()
+
+
+def test_maintenance_verify_model_disabled_or_no_region_makes_no_bedrock_call(deps):
+    d, created, _ = _verify_deps(deps, live=False)
+    out = maintenance.handler({"action": "verify-model"})
+    assert out["result"]["status"] == "fallback" and out["result"]["reason"] == "LIVE_AI_DISABLED"
+    assert all(not c.calls for c in created)
+    d, created, _ = _verify_deps(deps, region=None)
+    out = maintenance.handler({"action": "verify-model"})
+    assert out["result"]["reason"] == "REGION_NOT_CONFIGURED" and created == []
+    assert d.repository.get_ai_health().status == "fallback"
+
+
+def test_bedrock_control_client_is_lazy_and_region_bound():
+    source = open(maintenance.__file__, encoding="utf-8").read()
+    assert "\nimport boto3" not in source and "\nfrom boto3" not in source
+    client = maintenance.bedrock_control_client(VERIFY_REGION)  # no network at construction
+    assert client.meta.region_name == VERIFY_REGION and client.meta.service_model.service_name == "bedrock"
 
 
 def test_imports_do_not_compose_dependencies():

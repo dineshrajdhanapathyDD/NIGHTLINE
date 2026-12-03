@@ -30,7 +30,7 @@ import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
-import { type NightlineConfig, resourceName } from "./config.js";
+import { type DemoCredential, type NightlineConfig, resourceName } from "./config.js";
 import { TABLE_SCHEMA } from "./data-stack.js";
 import {
   HANDLER_GROUPS, type HandlerGroup, type HandlerGroupFlags, LAMBDA_ARCHITECTURE, LAMBDA_RUNTIME, type P0HandlerGroup,
@@ -170,8 +170,8 @@ export class BackendStack extends Stack {
       SESSION_HASH_PEPPER_PARAMETER: pepper.secretArn,
       CURSOR_SIGNING_KEY_PARAMETER: cursorKey.secretArn,
       MODERATION_ENABLED: "false",
-      STATUS_ENABLED: "false",
-      GAME_ENABLED: "false",
+      STATUS_ENABLED: String(config.statusEnabled),
+      GAME_ENABLED: String(config.gameEnabled),
       FILE_LIBRARY_ENABLED: "false",
       MCP_ENABLED: "false",
       DEMO_AUTH_ENABLED: "false",
@@ -184,10 +184,14 @@ export class BackendStack extends Stack {
     };
 
     // ------------------------------------------------------------ per-group policies
+    // Demo access (optional): only the session function creates demo sessions, so
+    // only its role may read the moderator credential, on that exact parameter.
+    const demoCredential = config.demo?.credential;
     const policies: Record<HandlerGroup, Record<string, PolicyStatement[]>> = {
       "session": {
         Data: [ddb(["GetItem", "PutItem", "DeleteItem"], [tableArn])],
         Secrets: [readSecret(pepper)],
+        ...(demoCredential ? { DemoCredential: demoCredentialStatements(demoCredential) } : {}),
       },
       "community-read": {
         Data: [ddb(READ, [tableArn]), ddb(["Query"], [boardRootsArn, threadRepliesArn])],
@@ -216,7 +220,11 @@ export class BackendStack extends Stack {
           ddb(["GetItem", "BatchGetItem", "PutItem", "UpdateItem", "DeleteItem"], [tableArn]),
           ddb(["Query"], [boardRootsArn, threadRepliesArn]),
         ],
-        ...(bedrockStatements ? { ModelVerification: bedrockStatements.verify } : {}),
+        // verify-model: Bedrock control-plane reads plus the AI health PutItem (also covered
+        // by Seed, repeated so this policy states the job's full need on its own).
+        ...(bedrockStatements
+          ? { ModelVerification: [...bedrockStatements.verify, ddb(["PutItem"], [tableArn])] }
+          : {}),
       },
       "moderation": {
         // Report create is one TransactWriteItems (ConditionCheck on POST#, Put on
@@ -237,6 +245,9 @@ export class BackendStack extends Stack {
       "moderation": { MODERATION_ENABLED: "true" },
       ...(config.moderationEnabled ? { "sysop": { MODERATION_ENABLED: "true" } } : {}),
     };
+    // Every group that resolves sessions needs the same demo configuration (a demo
+    // role is honored only while the configuration still grants it). Maintenance does not.
+    const demoEnvironment = demoEnvironmentFor(config);
 
     const functions = {} as Record<HandlerGroup, LambdaFunction>;
     for (const group of enabledHandlerGroups(config)) {
@@ -274,7 +285,11 @@ export class BackendStack extends Stack {
         memorySize: settings.memorySize,
         role,
         logGroup,
-        environment: { ...environment, ...environmentOverrides[group] },
+        environment: {
+          ...environment,
+          ...(IDENTITY_GROUPS.has(group) ? demoEnvironment : {}),
+          ...environmentOverrides[group],
+        },
       });
     }
     this.functions = functions;
@@ -357,12 +372,56 @@ export class BackendStack extends Stack {
       actions: ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
       resources: invokeResources,
     })];
+    // The `verify-model` maintenance action (services/model_verification.py) calls only
+    // GetFoundationModel (and GetInferenceProfile for a profile) in the target Region,
+    // then writes SYSTEM#AI_HEALTH with one PutItem.
     const verify = [new PolicyStatement({ actions: ["bedrock:GetFoundationModel"], resources: [localFoundation] })];
     if (profileArn) {
       verify.push(new PolicyStatement({ actions: ["bedrock:GetInferenceProfile"], resources: [profileArn] }));
     }
     return { invoke, verify };
   }
+}
+
+/** Handler groups that resolve sessions through IdentityService (all but maintenance). */
+export const IDENTITY_GROUPS: ReadonlySet<HandlerGroup> = new Set<HandlerGroup>(
+  ["session", "community-read", "community-write", "sysop", "moderation"]);
+
+/** DEMO_* overrides for identity groups; empty when demo access is off (the shared "false" values stay). */
+export function demoEnvironmentFor(config: NightlineConfig): Record<string, string> {
+  const demo = config.demo;
+  if (!demo) return {};
+  return {
+    DEMO_AUTH_ENABLED: "true",
+    DEMO_NON_PRIVILEGED_ENABLED: String(demo.nonPrivilegedEnabled),
+    DEMO_PRIVILEGED_ENABLED: String(demo.privilegedEnabled),
+    DEMO_HANDLE_ALLOWLIST: demo.handleAllowlist,
+    DEMO_HANDLE_ROLE_MAP: demo.handleRoleMap,
+    // A parameter name or ARN; the value is read at runtime by shared/secrets.py.
+    ...(demo.credential ? { DEMO_CREDENTIAL_PARAMETER: demo.credential.parameter } : {}),
+  };
+}
+
+/**
+ * Read access to exactly the demo credential: ssm:GetParameter on the parameter ARN,
+ * or secretsmanager:GetSecretValue on the secret ARN. kms:Decrypt is added only for
+ * an SSM SecureString under a customer managed key, limited to calls made through SSM
+ * in the target Region (the aws/ssm managed key needs no IAM grant).
+ */
+export function demoCredentialStatements(credential: DemoCredential): PolicyStatement[] {
+  if (credential.service === "secretsmanager") {
+    return [new PolicyStatement({ actions: ["secretsmanager:GetSecretValue"], resources: [credential.resource] })];
+  }
+  const parameterArn = `arn:${Aws.PARTITION}:ssm:${Aws.REGION}:${Aws.ACCOUNT_ID}:parameter/${credential.resource}`;
+  const statements = [new PolicyStatement({ actions: ["ssm:GetParameter"], resources: [parameterArn] })];
+  if (credential.kmsKeyArn) {
+    statements.push(new PolicyStatement({
+      actions: ["kms:Decrypt"],
+      resources: [credential.kmsKeyArn],
+      conditions: { StringEquals: { "kms:ViaService": `ssm.${Aws.REGION}.amazonaws.com` } },
+    }));
+  }
+  return statements;
 }
 
 function pascal(value: string): string {

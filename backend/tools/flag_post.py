@@ -54,6 +54,7 @@ from shared import request_context
 from shared.clock import Clock, SystemClock, now_timestamp
 from shared.errors import ErrorCode, SafeError, to_safe_error
 from shared.logging import StructuredLogger
+from shared.metrics import MetricsEmitter, emit_tool_outcome
 
 from .budget import BudgetExhausted, CallCost, ToolBudget
 from .community_tools import _ID_PROP, UNTRUSTED_LABEL
@@ -165,7 +166,9 @@ class FlagPostTool:
 
     def __init__(self, moderation: ModerationService, identity: Identity | None,
                  intent: FlagIntent | None, *, clock: Clock | None = None,
-                 logger: StructuredLogger | None = None) -> None:
+                 logger: StructuredLogger | None = None,
+                 metrics: MetricsEmitter | None = None) -> None:
+        self._metrics = metrics
         self._moderation = moderation
         self._identity = identity
         self.intent = intent
@@ -225,11 +228,14 @@ class FlagPostTool:
 
     def _record(self, started: float, outcome: str, *, count: int | None = None,
                 error: SafeError | None = None, reason: str | None = None) -> None:
-        self._log.info("sysop.tool", toolName=FLAG_POST,
-                       toolLatencyMs=round((time.perf_counter() - started) * 1000, 1),
+        latency_ms = round((time.perf_counter() - started) * 1000, 1)
+        self._log.info("sysop.tool", toolName=FLAG_POST, toolLatencyMs=latency_ms,
                        resultCount=count, outcome=outcome, bounded=False,
                        errorCode=None if error is None else error.code.value,
                        reasonCategory=reason)
+        # Tool name, fixed outcome, and latency only; never the post ID or reason.
+        emit_tool_outcome(tool=FLAG_POST, outcome=outcome, latency_ms=latency_ms,
+                          emitter=self._metrics)
 
 
 class SysopTools:

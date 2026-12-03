@@ -12,7 +12,7 @@ import { FeatureProvider } from "../lib/state/feature";
 import { EXPIRED_NOTICE, SessionProvider } from "../lib/state/session";
 import { TerminalProvider } from "../lib/state/terminal";
 import type { AppConfig } from "./config";
-import { EnterRoute, generateHandle } from "./EnterRoute";
+import { EnterRoute, generateHandle, LOCAL_DEMO_NOTICE } from "./EnterRoute";
 import { buildRoutes } from "./routes";
 
 const BASE: AppConfig = {
@@ -22,16 +22,26 @@ const BASE: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 
 function localClient(): ApiClient {
   return createLocalApiClient({ storage: createMemoryStorage() });
 }
 
-function setup({ client = localClient(), routes }: { client?: ApiClient; routes?: RouteObject[] } = {}) {
-  const router = createMemoryRouter(routes ?? buildRoutes(BASE), { initialEntries: ["/enter"] });
+/** AWS-mode config; the HTTP client is replaced by an injected test client. */
+const API: AppConfig = { ...BASE, apiBaseUrl: "https://bbs.example/api", localMode: false };
+
+interface Setup {
+  client?: ApiClient;
+  routes?: RouteObject[];
+  config?: AppConfig;
+}
+
+function setup({ client = localClient(), routes, config = BASE }: Setup = {}) {
+  const router = createMemoryRouter(routes ?? buildRoutes(config), { initialEntries: ["/enter"] });
   render(
-    <FeatureProvider config={BASE} client={client}>
+    <FeatureProvider config={config} client={client}>
       <SessionProvider>
         <TerminalProvider storage={{ getItem: () => null, setItem: () => {} }}>
           <RouterProvider router={router} />
@@ -141,6 +151,42 @@ describe("EnterRoute demo entry", () => {
     expect(screen.queryByLabelText(/Demo access credential/)).toBeNull();
   });
 
+  it("is hidden in AWS mode when VITE_DEMO_ENABLED is off", async () => {
+    setup({ config: API });
+    await screen.findByLabelText("Handle");
+    expect(screen.queryByText("Demo account")).toBeNull();
+    expect(screen.queryByLabelText(/Demo access credential/)).toBeNull();
+  });
+
+  it("shows the demo form in AWS mode when VITE_DEMO_ENABLED is on", async () => {
+    setup({ config: { ...API, demoEnabled: true } });
+    expect(await screen.findByRole("heading", { name: "Demo account" })).toBeTruthy();
+    expect(screen.getByLabelText("Demo handle")).toBeTruthy();
+    expect((screen.getByLabelText(/Demo access credential/) as HTMLInputElement).type).toBe("password");
+    expect(screen.getByRole("button", { name: "Enter demo account" })).toBeTruthy();
+    expect(screen.queryByTestId("demo-local-notice")).toBeNull();
+  });
+
+  it("shows a Local_Mode notice instead of a form when demo is enabled in Local_Mode", async () => {
+    const client = localClient();
+    const createSession = vi.spyOn(client, "createSession");
+    setup({ client, config: { ...BASE, demoEnabled: true } });
+    expect(await screen.findByRole("heading", { name: "Demo account" })).toBeTruthy();
+    expect(screen.getByTestId("demo-local-notice").textContent).toBe(LOCAL_DEMO_NOTICE);
+    expect(screen.queryByLabelText("Demo handle")).toBeNull();
+    expect(screen.queryByLabelText(/Demo access credential/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enter demo account" })).toBeNull();
+    expect(createSession).not.toHaveBeenCalled();
+    // Guest entry still works next to the notice.
+    expect(screen.getByRole("button", { name: "Enter as guest" })).toBeTruthy();
+  });
+
+  it("keeps refusing demo access in the Local_Mode client", async () => {
+    await expect(localClient().createSession({ handle: "DemoSysop", accountType: "demo" })).rejects.toMatchObject({
+      code: "DEMO_ACCESS_DENIED",
+    });
+  });
+
   it("masks the credential, keeps it out of storage, and clears it after submit", async () => {
     const setItem = vi.fn();
     vi.stubGlobal("localStorage", { getItem: () => null, setItem, removeItem: vi.fn() });
@@ -150,7 +196,7 @@ describe("EnterRoute demo entry", () => {
         new ApiError({ kind: "http", status: 403, code: "DEMO_ACCESS_DENIED", message: "Demo access was not granted." }),
       ),
     };
-    const { user } = setup({ client, routes: entryRoutes(true) });
+    const { user } = setup({ client, routes: entryRoutes(true), config: API });
     const credential = (await screen.findByLabelText(/Demo access credential/)) as HTMLInputElement;
     expect(credential.type).toBe("password");
     expect(credential.getAttribute("autocomplete")).toBe("off");

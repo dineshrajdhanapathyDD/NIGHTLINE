@@ -13,6 +13,12 @@ export interface AppConfig {
   readonly statusEnabled: boolean;
   readonly gameEnabled: boolean;
   readonly fileLibraryEnabled: boolean;
+  /**
+   * Shows the demo entry form on `/enter`. Display only: the server decides
+   * whether demo access exists and enforces every check. Local_Mode always
+   * refuses demo access.
+   */
+  readonly demoEnabled: boolean;
 }
 
 export type ConfigResult =
@@ -85,6 +91,7 @@ export function parseConfig(env: PublicEnv): ConfigResult {
   const statusEnabled = readFlag(env, "VITE_STATUS_ENABLED", errors) ?? false;
   const gameEnabled = readFlag(env, "VITE_GAME_ENABLED", errors) ?? false;
   const fileLibraryEnabled = readFlag(env, "VITE_FILE_LIBRARY_ENABLED", errors) ?? false;
+  const demoEnabled = readFlag(env, "VITE_DEMO_ENABLED", errors) ?? false;
 
   const apiUrlProvided = readString(env, "VITE_API_BASE_URL", []) !== undefined;
   if (localFlag === false && !apiUrlProvided) {
@@ -103,6 +110,7 @@ export function parseConfig(env: PublicEnv): ConfigResult {
       statusEnabled,
       gameEnabled,
       fileLibraryEnabled,
+      demoEnabled,
     },
   };
 }

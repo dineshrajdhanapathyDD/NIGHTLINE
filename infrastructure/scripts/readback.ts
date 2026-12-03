@@ -37,7 +37,10 @@ import {
 import { GetFunctionConfigurationCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { DescribeParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
-import { GROUP_SETTINGS, STAGE_THROTTLE, expectedRoutes } from "../lib/backend-stack.js";
+import {
+  GROUP_SETTINGS, IDENTITY_GROUPS, STAGE_THROTTLE, demoEnvironmentFor, expectedRoutes,
+} from "../lib/backend-stack.js";
+import { publicBuildVariables } from "../lib/frontend-stack.js";
 import { type NightlineConfig, resourceName } from "../lib/config.js";
 import { TABLE_SCHEMA } from "../lib/data-stack.js";
 import { LAMBDA_ARCHITECTURE, LAMBDA_RUNTIME, enabledHandlerGroups } from "../lib/lambda-bundling.js";
@@ -195,9 +198,25 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
       expect(a, vars.FRONTEND_ORIGIN === config.frontendOrigin,
         `FRONTEND_ORIGIN ${vars.FRONTEND_ORIGIN === config.frontendOrigin ? "equals" : "differs from"} frontendOrigin`);
       expect(a, vars.LIVE_AI_ENABLED === String(config.liveAiEnabled), `LIVE_AI_ENABLED ${vars.LIVE_AI_ENABLED}`);
-      const moderationFlag = group === "moderation" ? "true" : "false";
+      // backend-stack.ts sets MODERATION_ENABLED=true on the moderation function and,
+      // when moderationEnabled, on the Sysop function (flag_post).
+      const moderationFlag = group === "moderation" || (group === "sysop" && config.moderationEnabled)
+        ? "true" : "false";
       expect(a, vars.MODERATION_ENABLED === moderationFlag,
         `MODERATION_ENABLED ${vars.MODERATION_ENABLED} (expected ${moderationFlag})`);
+      for (const [key, value] of [["STATUS_ENABLED", config.statusEnabled], ["GAME_ENABLED", config.gameEnabled]] as const) {
+        expect(a, vars[key] === String(value), `${key} ${vars[key]} (expected ${value})`);
+      }
+      // Demo values are compared, never printed (handles and the parameter reference stay out of the report).
+      const demoExpected: Record<string, string> = {
+        DEMO_AUTH_ENABLED: "false", DEMO_NON_PRIVILEGED_ENABLED: "false", DEMO_PRIVILEGED_ENABLED: "false",
+        ...(IDENTITY_GROUPS.has(group) ? demoEnvironmentFor(config) : {}),
+      };
+      const demoKeys = ["DEMO_AUTH_ENABLED", "DEMO_NON_PRIVILEGED_ENABLED", "DEMO_PRIVILEGED_ENABLED",
+        "DEMO_HANDLE_ALLOWLIST", "DEMO_HANDLE_ROLE_MAP", "DEMO_CREDENTIAL_PARAMETER"];
+      const demoDiffs = demoKeys.filter((k) => vars[k] !== demoExpected[k]);
+      expect(a, demoDiffs.length === 0, demoDiffs.length === 0
+        ? `demo settings match (demo ${config.demo ? "on" : "off"})` : `demo settings differ: ${demoDiffs.join(", ")}`);
       const modelSet = vars.BEDROCK_MODEL_ID !== undefined;
       expect(a, modelSet === (config.bedrock !== undefined && vars.BEDROCK_MODEL_ID === config.bedrock.modelId),
         `BEDROCK_MODEL_ID ${modelSet ? "set" : "unset"}${modelSet && config.bedrock
@@ -313,6 +332,16 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
       expect(b, vars.VITE_API_BASE_URL === `${config.frontendOrigin}/api`,
         `VITE_API_BASE_URL ${vars.VITE_API_BASE_URL === `${config.frontendOrigin}/api` ? "equals" : "differs from"} `
         + "frontendOrigin + /api");
+      // Public feature flags: the same values frontend-stack.ts writes (library flag set by OptionalLibrary).
+      const expectedVite = new Map(publicBuildVariables(config).filter(([k]) => k !== "VITE_API_BASE_URL"));
+      expectedVite.set("VITE_FILE_LIBRARY_ENABLED", String(config.fileLibraryEnabled));
+      for (const [key, value] of expectedVite) {
+        expect(b, vars[key] === value, `${key} ${vars[key] ?? "(unset)"} (expected ${value})`);
+      }
+      if (!config.demo) {
+        expect(b, vars.VITE_DEMO_ENABLED === undefined || vars.VITE_DEMO_ENABLED === "false",
+          `VITE_DEMO_ENABLED ${vars.VITE_DEMO_ENABLED ?? "(unset)"} (expected unset; demo off)`);
+      }
       const branchUrl = `https://${branchName.replace(/[^A-Za-z0-9-]/g, "-")}.${app?.defaultDomain ?? ""}`;
       if (branchUrl === config.frontendOrigin) {
         record(b, "ok", `frontendOrigin equals the branch URL ${branchUrl}`);

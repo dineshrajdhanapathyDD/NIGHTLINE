@@ -190,10 +190,13 @@ export function publicBuildVariables(config: NightlineConfig): Array<[string, st
     // The frontend config requires an absolute URL; frontendOrigin + /api is same-origin.
     ["VITE_API_BASE_URL", `${config.frontendOrigin}/api`],
     ["VITE_LOCAL_MODE", "false"],
-    ["VITE_MODERATION_ENABLED", "false"],
-    ["VITE_STATUS_ENABLED", "false"],
-    ["VITE_GAME_ENABLED", "false"],
-    ["VITE_FILE_LIBRARY_ENABLED", "false"],
+    ["VITE_MODERATION_ENABLED", String(config.moderationEnabled)],
+    ["VITE_STATUS_ENABLED", String(config.statusEnabled)],
+    ["VITE_GAME_ENABLED", String(config.gameEnabled)],
+    ["VITE_FILE_LIBRARY_ENABLED", "false"], // set to true by OptionalLibrary when fileLibraryEnabled
+    // Public UI hint only (shows the demo form); the server still decides every demo login.
+    // Added only when demo access is configured, so the default build variables are unchanged.
+    ...(config.demo ? [["VITE_DEMO_ENABLED", "true"] as [string, string]] : []),
   ];
 }
 

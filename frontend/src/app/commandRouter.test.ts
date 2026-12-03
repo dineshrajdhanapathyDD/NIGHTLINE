@@ -16,6 +16,7 @@ const BASE: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 const ALL: AppConfig = { ...BASE, statusEnabled: true, gameEnabled: true, moderationEnabled: true, fileLibraryEnabled: true };
 

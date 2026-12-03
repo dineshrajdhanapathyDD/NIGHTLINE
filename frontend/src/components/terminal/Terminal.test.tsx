@@ -20,6 +20,7 @@ const BASE: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 
 interface Setup {

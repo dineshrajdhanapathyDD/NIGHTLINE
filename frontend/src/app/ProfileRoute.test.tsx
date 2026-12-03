@@ -19,6 +19,7 @@ const BASE: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 
 const memoryPrefs = { getItem: () => null, setItem: () => {} };

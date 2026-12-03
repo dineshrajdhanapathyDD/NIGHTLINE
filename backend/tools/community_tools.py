@@ -40,6 +40,7 @@ from services.threads import ThreadService
 from shared.clock import Clock, SystemClock, now_timestamp
 from shared.errors import ErrorCode, SafeError, to_safe_error
 from shared.logging import StructuredLogger
+from shared.metrics import MetricsEmitter, emit_tool_outcome
 
 from .budget import BudgetExhausted, CallCost, ToolBudget
 
@@ -240,7 +241,9 @@ class CommunityTools:
     """Executes registered P0 tools against the shared services under a ``ToolBudget``."""
 
     def __init__(self, boards: BoardService, threads: ThreadService, search: SearchService, *,
-                 clock: Clock | None = None, logger: StructuredLogger | None = None) -> None:
+                 clock: Clock | None = None, logger: StructuredLogger | None = None,
+                 metrics: MetricsEmitter | None = None) -> None:
+        self._metrics = metrics
         self._boards = boards
         self._threads = threads
         self._search = search
@@ -296,11 +299,13 @@ class CommunityTools:
     def _record(self, tool: str, started: float, outcome: str, *, count: int | None = None,
                 bounded: bool | None = None, error: SafeError | None = None,
                 reason: str | None = None) -> None:
-        self._log.info("sysop.tool", toolName=tool,
-                       toolLatencyMs=round((time.perf_counter() - started) * 1000, 1),
+        latency_ms = round((time.perf_counter() - started) * 1000, 1)
+        self._log.info("sysop.tool", toolName=tool, toolLatencyMs=latency_ms,
                        resultCount=count, outcome=outcome, bounded=bounded,
                        errorCode=None if error is None else error.code.value,
                        reasonCategory=reason)
+        # Tool name (allowlisted), fixed outcome, and latency only; never arguments or results.
+        emit_tool_outcome(tool=tool, outcome=outcome, latency_ms=latency_ms, emitter=self._metrics)
 
     def _envelope(self, tool: str, bounded: bool, **data: Any) -> dict[str, Any]:
         return {"tool": tool, "dataLabel": UNTRUSTED_LABEL, "observedAt": now_timestamp(self._clock),

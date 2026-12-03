@@ -22,7 +22,7 @@ SEARCH_QUERY = frozenset({"q", "boardId", "cursor", "limit"})
 
 def build_pipeline(deps: Dependencies) -> Pipeline:
     repo = deps.repository
-    status = StatusService(repo, live_ai_configured=deps.config.ai.live_ai_configured,
+    status = StatusService(repo, ai_config=deps.config.ai, region=deps.region,
                            version=deps.version, clock=deps.clock)
 
     def list_boards(request: Request) -> Response:

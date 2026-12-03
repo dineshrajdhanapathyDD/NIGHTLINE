@@ -6,9 +6,10 @@ Design 3.3, 4.4 AP19, 4.6, 8.2 (``GET /system/status``); Requirements 13.2, 13.3
   board records). A metric whose inputs cannot all be read or verified is
   ``None`` and is named in ``unavailable``; it is never reported as 0. True
   zeroes come only from initialized counters.
-* ``ai.status`` is ``live`` only when the stored AI health record says the
-  verification succeeded *and* live AI is configured; otherwise ``fallback``
-  (the deterministic Sysop path) or ``unavailable``.
+* ``ai.status`` is ``live`` only when ``agents.strands_adapter.live_ai_ready``
+  (the same decision the Sysop orchestrator uses) accepts the stored health
+  record for the configured model and Region and it is at most 7 days old;
+  otherwise ``fallback`` (the deterministic Sysop path) or ``unavailable``.
 * The body is built from an allowlist: no table names, keys, account IDs,
   model identifiers, provider details, health reasons, or addresses.
 """
@@ -18,9 +19,11 @@ from __future__ import annotations
 import os
 from typing import Any, Mapping
 
+from agents.strands_adapter import live_ai_ready
 from models.validation import Board
 from repositories.ports import AiHealth, BoardRecord
 from shared.clock import Clock, SystemClock, now_timestamp
+from shared.config import AiConfig
 
 BBS_NAME = "NIGHTLINE"
 VERSION_ENV = "NIGHTLINE_VERSION"
@@ -40,13 +43,15 @@ def version_from_env(environ: Mapping[str, str] | None = None) -> str | None:
 class StatusService:
     """``repo`` implements ``BoardRepository`` and ``StatusRepository``.
 
-    ``live_ai_configured`` comes from ``AppConfig.ai.live_ai_configured``.
+    ``ai_config`` is ``AppConfig.ai`` and ``region`` the runtime Region; together
+    with the stored health they decide ``live`` through ``live_ai_ready``.
     """
 
-    def __init__(self, repo: Any, *, live_ai_configured: bool = False,
+    def __init__(self, repo: Any, *, ai_config: AiConfig | None = None, region: str | None = None,
                  version: str | None = None, clock: Clock | None = None) -> None:
         self._repo = repo
-        self._live_ai_configured = live_ai_configured
+        self._ai_config = ai_config or AiConfig()
+        self._region = region
         self._version = version
         self._clock = clock or SystemClock()
 
@@ -88,8 +93,9 @@ class StatusService:
         status = health.status if health.status in AI_STATES else None
         if status is None:
             return {"status": "unavailable", "checkedAt": None}, ["ai"]
-        if status == "live" and not self._live_ai_configured:
-            status = "fallback"
+        if status == "live" and not live_ai_ready(self._ai_config, health, region=self._region,
+                                                  now=self._clock.now()):
+            status = "fallback"  # the Sysop would not use the live planner
         return {"status": status, "checkedAt": health.checked_at}, []
 
     # ---------------------------------------------------------------- status

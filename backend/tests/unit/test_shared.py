@@ -212,6 +212,19 @@ def test_request_id_generation_and_resolution():
         assert request_context.REQUEST_ID_RE.fullmatch(request_context.resolve_request_id(bad))
 
 
+def test_http_api_request_id_with_padding_is_reused():
+    # API Gateway HTTP API $context.requestId values may contain "=" padding.
+    for upstream in ["Abc1DEfGhIjK2Lm=", "AbCdEfGhIjKlMnO=", "a1b2c3d4==", "x" * 63 + "="]:
+        assert request_context.resolve_request_id(upstream) == upstream
+        ctx = request_context.context_from_event({"requestContext": {"requestId": upstream}})
+        assert ctx.request_id == upstream
+    # "=" is the only new character: no leading "=", still bounded, no other symbols.
+    for bad in ["=Abc1DEfGhIjK2Lm", "x" * 64 + "=", "Abc1DEf+hIjK2Lm=", "Abc1DEf/hIjK2Lm=",
+                "Abc1DEf hIjK2Lm=", "Abc1DEfGh=\r\nX-Evil: 1", "Abc1DEf;GhIjK2Lm=", "abc=def"]:
+        resolved = request_context.resolve_request_id(bad)
+        assert resolved != bad and len(resolved) == 32
+
+
 def test_context_from_event_ignores_body_and_binds():
     ctx = request_context.context_from_event(
         {"routeKey": "GET /boards", "requestContext": {"requestId": "Abc123-xyz789"}, "body": "secret"})

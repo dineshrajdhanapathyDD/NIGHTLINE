@@ -19,6 +19,7 @@ const LOCAL: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 const API: AppConfig = { ...LOCAL, apiBaseUrl: "https://bbs.example/api", localMode: false };
 

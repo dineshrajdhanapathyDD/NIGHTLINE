@@ -22,6 +22,7 @@ describe("parseConfig", () => {
       statusEnabled: false,
       gameEnabled: false,
       fileLibraryEnabled: false,
+      demoEnabled: false,
     });
   });
 
@@ -67,6 +68,15 @@ describe("parseConfig", () => {
     expect(config.statusEnabled).toBe(true);
     expect(config.gameEnabled).toBe(true);
     expect(config.fileLibraryEnabled).toBe(false);
+  });
+
+  it("parses VITE_DEMO_ENABLED like the other flags and defaults it to false", () => {
+    expect(ok({}).demoEnabled).toBe(false);
+    expect(ok({ VITE_DEMO_ENABLED: "" }).demoEnabled).toBe(false);
+    expect(ok({ VITE_DEMO_ENABLED: "On" }).demoEnabled).toBe(true);
+    expect(ok({ VITE_DEMO_ENABLED: true }).demoEnabled).toBe(true);
+    expect(ok({ VITE_DEMO_ENABLED: "no" }).demoEnabled).toBe(false);
+    expect(errors({ VITE_DEMO_ENABLED: "sometimes" })).toEqual(['VITE_DEMO_ENABLED must be "true" or "false".']);
   });
 
   it("reports every invalid flag instead of guessing", () => {

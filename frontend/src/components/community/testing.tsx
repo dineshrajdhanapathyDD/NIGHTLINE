@@ -17,6 +17,7 @@ export const LOCAL_CONFIG: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 
 /** The real Local_Mode client seeded from `sample-data/` (or a filtered copy). */

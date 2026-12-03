@@ -15,7 +15,10 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
-REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$")
+# API Gateway HTTP API request IDs are base64-like and may end with "=" padding
+# (for example "Abc1DEfGhIjK2Lm="), so "=" is allowed after the first character.
+# It is safe in headers and JSON logs; the length stays bounded at 8-64.
+REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_=-]{7,63}$")
 
 _current: ContextVar["RequestContext | None"] = ContextVar("nightline_request_context", default=None)
 

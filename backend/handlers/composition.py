@@ -75,6 +75,9 @@ class Dependencies:
     # Sysop live-model seam: an ``agents.strands_adapter.AgentFactory``. None uses the
     # Strands/Bedrock factory; tests inject a scripted agent.
     sysop_agent_factory: Any = None
+    # Model-verification seam: ``(region) -> bedrock control-plane client``. None uses
+    # ``handlers.maintenance.bedrock_control_client``; tests inject a fake client.
+    bedrock_client_factory: Any = None
 
     def keyring(self) -> CursorKeyring:
         """Current cursor keyring, or ``DEPENDENCY_UNAVAILABLE`` (503)."""

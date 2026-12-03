@@ -1,6 +1,9 @@
+import type { ReactElement } from "react";
 import { matchRoutes } from "react-router";
 import { describe, expect, it } from "vitest";
+import { TerminalHome } from "../components/terminal/TerminalHome";
 import type { AppConfig } from "./config";
+import { EnterRoute, type EnterRouteProps } from "./EnterRoute";
 import { buildRoutes } from "./routes";
 
 const base: AppConfig = {
@@ -10,6 +13,7 @@ const base: AppConfig = {
   statusEnabled: false,
   gameEnabled: false,
   fileLibraryEnabled: false,
+  demoEnabled: false,
 };
 
 function matchedPath(config: AppConfig, url: string): string | undefined {
@@ -20,6 +24,8 @@ function matchedPath(config: AppConfig, url: string): string | undefined {
 describe("buildRoutes", () => {
   it.each([
     ["/", "/"],
+    ["/enter", "/enter"],
+    ["/terminal", "/terminal"],
     ["/boards", "/boards"],
     ["/boards/general", "/boards/:boardId"],
     ["/threads/t-1", "/threads/:threadId"],
@@ -50,6 +56,20 @@ describe("buildRoutes", () => {
       for (const [, otherUrl] of cases.filter(([other]) => other !== flag)) {
         expect(matchedPath(config, otherUrl)).toBe("*");
       }
+    }
+  });
+
+  it("renders the terminal home view at /terminal", () => {
+    const element = matchRoutes(buildRoutes(base), "/terminal")?.at(-1)?.route.element as ReactElement;
+    expect(element.type).toBe(TerminalHome);
+  });
+
+  it("passes VITE_DEMO_ENABLED to the entry route", () => {
+    for (const demoEnabled of [false, true]) {
+      const element = matchRoutes(buildRoutes({ ...base, demoEnabled }), "/enter")?.at(-1)?.route
+        .element as ReactElement<EnterRouteProps>;
+      expect(element.type).toBe(EnterRoute);
+      expect(element.props.demoEnabled).toBe(demoEnabled);
     }
   });
 

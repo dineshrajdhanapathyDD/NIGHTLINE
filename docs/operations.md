@@ -49,7 +49,7 @@ Ask the Sysop a question from a guest session. Every answer carries `mode` (`liv
 ### Get the request ID
 
 - Every API response has an `X-Request-Id` header (`handlers/pipeline.py`). Error bodies also carry it as `error.requestId`, and the frontend error notice shows it as `Request ID: <id>`.
-- The pipeline reuses API Gateway's `requestContext.requestId` only when it matches `^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$` (`shared/request_context.py`). Otherwise it generates its own ID. **Unverified:** HTTP API request IDs commonly contain `=`, which this pattern rejects. If so, `X-Request-Id` differs from the `requestId` in the API access log, and you correlate the two by time and `routeKey`.
+- The pipeline reuses API Gateway's `requestContext.requestId` only when it matches `^[A-Za-z0-9][A-Za-z0-9_=-]{7,63}$` (`shared/request_context.py`). Otherwise it generates its own ID. The pattern allows `=` (after the first character) because HTTP API request IDs can end in `=` padding, so `X-Request-Id` should equal the `requestId` in the API access log. **Unverified:** not yet confirmed against a real deployed request.
 
 ### Where the logs are
 
