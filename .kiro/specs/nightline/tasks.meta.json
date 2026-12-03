@@ -1,0 +1,381 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Scaffold repository and toolchains": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270490864
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270513759
+      }
+    ],
+    "2.1 Implement config loader, Safe_Error catalog, request IDs, and structured logging": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270492056
+      }
+    ],
+    "2.2 Implement IDs, UTC time, and signed opaque cursors": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270492639
+      }
+    ],
+    "3.1 Implement entity models, validators, and allowlisted public serializers": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270492860
+      }
+    ],
+    "4. Create deterministic sample data fixtures": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493055
+      }
+    ],
+    "5.1 Define repository ports and the in-memory adapter": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493180
+      }
+    ],
+    "5.2 Implement the DynamoDB adapter for sessions, boards, posts, idempotency, rates, and counters": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493303
+      }
+    ],
+    "5.3 Implement the bounded search repository and snapshot cursor": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493430
+      }
+    ],
+    "6.1 Implement IdentityService, secret provider, and demo policy": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493592
+      }
+    ],
+    "7.1 Implement BoardService, ThreadService, PostService, SearchService, and idempotency": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493743
+      }
+    ],
+    "7.4 Implement per-session fixed-window rate limiter": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270493875
+      }
+    ],
+    "7.6 Implement StatusService and MaintenanceService seed and bounded reconciliation": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494015
+      }
+    ],
+    "8.1 Implement the shared HTTP pipeline": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494155
+      }
+    ],
+    "8.2 Implement session, community-read, community-write, and maintenance handlers": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494277
+      }
+    ],
+    "9. Checkpoint - backend core": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494407
+      }
+    ],
+    "10.1 Implement ToolBudget and P0 tool adapters": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494537
+      }
+    ],
+    "10.2 Implement labeled-channel prompt builder and citation validator": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494656
+      }
+    ],
+    "10.3 Implement the deterministic fallback engine": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494778
+      }
+    ],
+    "10.5 Implement the Strands Bedrock adapter and model verification job": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270494911
+      }
+    ],
+    "10.6 Implement the Sysop orchestrator and handler": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495040
+      }
+    ],
+    "11.1 Implement validated public config, design tokens, router, and not-found route": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495164
+      }
+    ],
+    "11.2 Implement the typed API client": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495375
+      }
+    ],
+    "12.1 Implement the pure command grammar, parser, and formatter": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495489
+      }
+    ],
+    "13.1 Implement local repository, local search, and TypeScript deterministic fallback": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495623
+      }
+    ],
+    "14.1 Implement TerminalWindow, TerminalHeader, TerminalPrompt, CommandHistory, and state contexts": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495740
+      }
+    ],
+    "15.1 Implement ConnectionScreen, guest and demo entry, restore, and logout": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495860
+      }
+    ],
+    "16.1 Implement BoardList, BoardCard, and MessageThread": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270495994
+      }
+    ],
+    "16.2 Implement MessageComposer for roots and replies": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496120
+      }
+    ],
+    "16.3 Implement search and profile views and wire commands to routes": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496242
+      }
+    ],
+    "17.1 Implement SysopPanel and SysopResponse": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496369
+      }
+    ],
+    "18.1 Implement CDK app config, naming, tags, and data stack": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496486
+      }
+    ],
+    "18.2 Implement backend stack": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496603
+      }
+    ],
+    "18.3 Implement frontend Amplify stack": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496720
+      }
+    ],
+    "18.5 Write deployment and teardown runbook scripts without executing them": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496840
+      }
+    ],
+    "19. Checkpoint - P0 gate before P1": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270496955
+      }
+    ],
+    "20.1 Implement ModerationRepository and ModerationService": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497081
+      }
+    ],
+    "20.3 Implement the moderation handler and conditional CDK resources": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497207
+      }
+    ],
+    "20.4 Implement guarded `flag_post` tool": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497339
+      }
+    ],
+    "20.5 Implement ModerationQueue UI and local reports": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497471
+      }
+    ],
+    "21.1 Implement game engine": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497593
+      }
+    ],
+    "21.3 Implement GameWindow": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497723
+      }
+    ],
+    "22.1 Implement StatusPanel and backend metrics": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270497908
+      }
+    ],
+    "24.1 Write steering files": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498038
+      }
+    ],
+    "24.2 Write Kiro hooks": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498177
+      }
+    ],
+    "24.3 Write the specialist agent": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498358
+      }
+    ],
+    "25.1 Write README, example env files, LICENSE, and `.gitignore` review": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498503
+      }
+    ],
+    "25.2 Write API, architecture, and sample-data docs": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498637
+      }
+    ],
+    "25.3 Write the three-minute demo script and operations runbook": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498763
+      }
+    ],
+    "26. Checkpoint - P1 gate before P2": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270498906
+      }
+    ],
+    "27.1 Implement MCP adapter over existing services": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270499042
+      }
+    ],
+    "28.1 Create the library manifest, assets, and optional CDK construct": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270499171
+      }
+    ],
+    "28.2 Implement FileLibrary UI": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270499304
+      }
+    ],
+    "29. Final checkpoint": [
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796270499430
+      }
+    ]
+  }
+}
