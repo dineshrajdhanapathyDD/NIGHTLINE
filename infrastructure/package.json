@@ -8,7 +8,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:lambda": "node scripts/build-lambda-assets.mjs",
     "test:unit:ci": "vitest run",
+    "preflight": "npm run build --silent && node dist/scripts/preflight.js",
+    "readback": "npm run build --silent && node dist/scripts/readback.js",
     "cdk": "cdk"
   },
   "dependencies": {
@@ -16,6 +19,15 @@
     "constructs": "10.8.1"
   },
   "devDependencies": {
+    "@aws-sdk/client-amplify": "3.1184.0",
+    "@aws-sdk/client-apigatewayv2": "3.1184.0",
+    "@aws-sdk/client-cloudformation": "3.1184.0",
+    "@aws-sdk/client-cloudwatch-logs": "3.1184.0",
+    "@aws-sdk/client-dynamodb": "3.1184.0",
+    "@aws-sdk/client-lambda": "3.1184.0",
+    "@aws-sdk/client-secrets-manager": "3.1184.0",
+    "@aws-sdk/client-ssm": "3.1184.0",
+    "@aws-sdk/client-sts": "3.1184.0",
     "@types/node": "22.20.7",
     "aws-cdk": "2.1149.0",
     "typescript": "5.9.3",

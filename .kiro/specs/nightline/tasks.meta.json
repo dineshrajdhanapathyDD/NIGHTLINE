@@ -509,6 +509,16 @@
         "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796292121193
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796295979464
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796299029079
       }
     ],
     "18.1 Implement CDK app config, naming, tags, and data stack": [
@@ -538,6 +548,21 @@
         "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796292120106
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796295978447
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796295979760
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796299029799
       }
     ],
     "18.3 Implement frontend Amplify stack": [
@@ -545,6 +570,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496720
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796299037628
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796300091174
       }
     ],
     "18.5 Write deployment and teardown runbook scripts without executing them": [
@@ -552,6 +587,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496840
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796300102350
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301022138
       }
     ],
     "19. Checkpoint - P0 gate before P1": [
@@ -559,6 +604,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496955
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301028900
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301803842
       }
     ],
     "20.1 Implement ModerationRepository and ModerationService": [
@@ -776,6 +831,20 @@
         "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796292111686
+      }
+    ],
+    "17. Sysop UI": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796299029385
+      }
+    ],
+    "18. CDK TypeScript infrastructure (synth only)": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301022461
       }
     ]
   }

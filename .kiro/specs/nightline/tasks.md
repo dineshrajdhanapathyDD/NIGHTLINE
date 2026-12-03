@@ -266,9 +266,9 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 16.4 Write component tests for empty, error, partial-search, and pagination states
     - _Requirements: 4.6, 5.14, 5.15, 5.17_
 
-- [ ] 17. Sysop UI
+- [x] 17. Sysop UI
   - Rollback: revert `frontend/src/components/sysop/`
-  - [ ] 17.1 Implement SysopPanel and SysopResponse
+  - [x] 17.1 Implement SysopPanel and SysopResponse
     - Files: `frontend/src/components/sysop/SysopPanel.tsx`, `SysopResponse.tsx`
     - Outcome: shows mode, availability, observation time, answer as text, working citation links to threads and posts; question preserved with retry on failure; local label in Local_Mode
     - Validate: `npm run test:unit:ci -- src/components/sysop`
@@ -276,19 +276,19 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 17.2 Write component tests for live, fallback, no-match, and retry states
     - _Requirements: 7.5, 8.9_
 
-- [ ] 18. CDK TypeScript infrastructure (synth only)
+- [x] 18. CDK TypeScript infrastructure (synth only)
   - Rollback: revert `infrastructure/`; nothing is deployed by these tasks
   - [x] 18.1 Implement CDK app config, naming, tags, and data stack
     - Files: `infrastructure/bin/nightline.ts`, `lib/config.ts`, `lib/data-stack.ts`
     - Outcome: `TARGET_ACCOUNT_ID` and `TARGET_REGION` required, no defaults; `nightline-<env>-<purpose>` names; tags `Project`, `Environment`, `Owner=dines`, `ManagedBy=cdk`; on-demand table, `BoardRoots` and `ThreadReplies` GSIs, TTL, PITR, deletion protection, retain policy
     - Validate: `npx cdk synth --strict` with placeholder context, no credentials
     - _Requirements: 16.4, 19.1, 19.3, 19.4, 19.6_
-  - [-] 18.2 Implement backend stack
+  - [x] 18.2 Implement backend stack
     - Files: `infrastructure/lib/backend-stack.ts`, `lib/lambda-bundling.ts`
     - Outcome: HTTP API routes per design 14.2; per-handler roles with exact actions and table/index ARNs; Bedrock invoke on exact verified ARNs only on Sysop role; generated pepper and cursor secrets; log retention; stage throttle 20/40; no VPC, NAT, load balancer, or OpenSearch
     - Validate: `npx cdk synth --strict`
     - _Requirements: 8.3, 17.2, 17.5, 17.6, 19.1, 19.6_
-  - [~] 18.3 Implement frontend Amplify stack
+  - [x] 18.3 Implement frontend Amplify stack
     - Files: `infrastructure/lib/frontend-stack.ts`
     - Outcome: `/api/<*>` proxy rewrite then SPA rewrite; CSP, nosniff, Referrer-Policy headers; public flags only
     - Validate: `npx cdk synth --strict`
@@ -297,13 +297,13 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
     - No wildcard actions or resources, no excluded resource types, required tags, no P1 report index grants in P0 roles
     - Validate: `npm test -- --run` in `infrastructure/`
     - _Requirements: 17.5, 19.4, 19.6_
-  - [~] 18.5 Write deployment and teardown runbook scripts without executing them
+  - [x] 18.5 Write deployment and teardown runbook scripts without executing them
     - Files: `infrastructure/scripts/preflight.ts` (caller identity vs target account), `scripts/readback.ts` (read-only checks), `docs/deployment.md`
     - Outcome: documented `synth`, `diff`, explicit approval, deploy, read-back, model verification, seed, and teardown choices (preserve, export then remove, delete) with cost notes
     - Validate: inspection of `docs/deployment.md`; `npx tsc --noEmit`
     - _Requirements: 19.2, 19.5, 19.7, 19.8_
 
-- [~] 19. Checkpoint - P0 gate before P1
+- [x] 19. Checkpoint - P0 gate before P1
   - Run `python -m pytest -q` (backend), `npm run lint && npm run typecheck && npm run test:unit:ci && npm run build` (frontend), and `npx cdk synth --strict` (infrastructure), all without AWS credentials. Walk the P0 path in a Local_Mode production build (`npm run build && npx vite preview`): enter, open TECH_TALK, publish, ask Sysop and see citations. Ensure all tests pass, ask the user if questions arise. Record actual results in `docs/evidence/checkpoint-p0.md`, marking unrun checks as unrun.
 
 ### P1 gate

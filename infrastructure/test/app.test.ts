@@ -2,8 +2,7 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "../lib/app.js";
 import { ConfigError, loadConfig, resourceName } from "../lib/config.js";
-
-const CONTEXT = { targetAccount: "111111111111", targetRegion: "us-east-1", env: "dev" };
+import { CONTEXT } from "./helpers.js";
 
 function template(context: Record<string, unknown> = CONTEXT): Template {
   return Template.fromStack(buildApp({ context, env: {} }).data);
@@ -19,9 +18,12 @@ describe("configuration", () => {
 
   it("reads the environment when context is absent", () => {
     const cfg = loadConfig(() => undefined,
-      { TARGET_ACCOUNT_ID: "222222222222", TARGET_REGION: "eu-west-1", NIGHTLINE_ENV: "prod" });
+      { TARGET_ACCOUNT_ID: "222222222222", TARGET_REGION: "eu-west-1", NIGHTLINE_ENV: "prod",
+        FRONTEND_ORIGIN: "https://bbs.example.org" });
     expect(cfg).toMatchObject({ account: "222222222222", region: "eu-west-1", env: "prod",
-      dataRemovalPolicy: "retain", terminationProtection: true });
+      dataRemovalPolicy: "retain", terminationProtection: true, frontendOrigin: "https://bbs.example.org",
+      liveAiEnabled: false });
+    expect(cfg.bedrock).toBeUndefined();
   });
 
   it("rejects invalid values and dev-only relaxations outside dev", () => {

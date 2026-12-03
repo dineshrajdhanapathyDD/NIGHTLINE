@@ -4,5 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
+    // Synthesizing the backend stack stages Lambda assets; the first synth can exceed 5 s.
+    testTimeout: 60_000,
   },
 });

@@ -4,5 +4,7 @@
     "include": ["bin/**", "lib/**"],
     "exclude": ["dist", "cdk.out", "node_modules", "test"]
   },
-  "context": {}
+  "context": {
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
 }

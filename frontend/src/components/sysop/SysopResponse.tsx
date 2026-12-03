@@ -62,7 +62,7 @@ export function splitAdvisory(answer: string): { advisory: boolean; text: string
   const index = answer.indexOf(ADVISORY_LABEL);
   if (index === -1) return { advisory: false, text: answer };
   const before = answer.slice(0, index);
-  const after = answer.slice(index + ADVISORY_LABEL.length).replace(/^\s*[:.\-]?\s*/, "");
+  const after = answer.slice(index + ADVISORY_LABEL.length).replace(/^\s*[:.-]?\s*/, "");
   return { advisory: true, text: `${before}${after}`.trim() };
 }
 
