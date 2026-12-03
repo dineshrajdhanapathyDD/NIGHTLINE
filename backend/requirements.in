@@ -4,3 +4,6 @@ pytest==9.2.0
 hypothesis==6.170.27
 boto3==1.44.18
 strands-agents==1.69.0
+# P2 MCP adapter (backend/mcp/server.py, local stdio only, not in any Lambda asset).
+# Same version strands-agents already pulls in; pinned directly because the adapter imports it.
+mcp==2.3.0

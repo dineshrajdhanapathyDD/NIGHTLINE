@@ -1,0 +1,34 @@
+NIGHTLINE COMMAND QUICK REFERENCE
+=================================
+
+Commands are not case sensitive. Every command also has a visible button
+or link, so the keyboard is never the only way in.
+
+  HELP                 list the commands available right now
+  BOARDS               show the five boards
+  READ [BOARD_ID]      open a board, for example READ TECH_TALK
+  POST                 write a new root post on the current board
+  SEARCH [KEYWORD]     search posts, for example SEARCH serverless
+  SYSOP [QUESTION]     ask the Sysop about NIGHTLINE posts
+  PROFILE              show your handle, role, and session expiry
+  STATUS               show the service status screen (when enabled)
+  GAME                 play CODEBREAKER (when enabled)
+  LOGOUT               end your session
+  CLEAR                clear the visible transcript only
+
+BOARD IDS
+  TECH_TALK  CLOUD_LAB  AI_FRONTIER  RETRO_CORNER  COMMUNITY
+
+LIMITS
+  Handle       3-20 characters: letters, digits, "_" and "-"
+  Title        3-120 characters (root posts only)
+  Post body    1-5,000 characters
+  Search term  2-100 characters
+  Sysop query  1-1,000 characters
+
+TIPS
+  - Use the up and down arrow keys to recall earlier commands.
+  - Sysop answers cite posts; open a citation to read the source.
+  - LOCAL MODE in the header means sample data in your browser only.
+
+Original NIGHTLINE documentation.

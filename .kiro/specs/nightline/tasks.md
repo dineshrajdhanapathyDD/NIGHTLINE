@@ -417,9 +417,9 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
 
 ### P2 gate
 
-- [ ] 27. Optional MCP adapter
+- [x] 27. Optional MCP adapter
   - Rollback: set `MCP_ENABLED=false` or remove `backend/mcp/`; P0 and P1 are unaffected
-  - [~] 27.1 Implement MCP adapter over existing services
+  - [x] 27.1 Implement MCP adapter over existing services
     - Files: `backend/mcp/server.py`
     - Outcome: `list_boards`, `search_posts`, `get_thread`, `summarize_board`, plus `flag_post` only when moderation is enabled; same validation; structured safe errors; no own data or rules
     - Validate: `python -m pytest tests/unit/test_mcp.py -q`
@@ -427,14 +427,14 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 27.2 Write MCP and HTTP parity and failure-isolation tests
     - _Requirements: 22.2, 22.5_
 
-- [ ] 28. Optional curated file library
+- [x] 28. Optional curated file library
   - Rollback: set `VITE_FILE_LIBRARY_ENABLED=false`; the optional library stack is not synthesized
-  - [~] 28.1 Create the library manifest, assets, and optional CDK construct
+  - [x] 28.1 Create the library manifest, assets, and optional CDK construct
     - Files: `sample-data/library/manifest.json`, `sample-data/library/files/*`, `infrastructure/lib/optional-library-stack.ts`
     - Outcome: allowlisted IDs with byte size and hash; attachment filename, content type, `nosniff`; no upload or write path
     - Validate: `npx cdk synth --strict -c fileLibraryEnabled=true`
     - _Requirements: 12.2, 12.3, 12.4_
-  - [~] 28.2 Implement FileLibrary UI
+  - [x] 28.2 Implement FileLibrary UI
     - Files: `frontend/src/components/library/FileLibrary.tsx`
     - Outcome: metadata list; integrity check; unavailable files have no download action
     - Validate: `npm run test:unit:ci -- src/components/library`
@@ -442,7 +442,7 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 28.3 Write manifest integrity and path-rejection tests
     - _Requirements: 12.2, 12.4, 12.5_
 
-- [~] 29. Final checkpoint
+- [x] 29. Final checkpoint
   - Run every single-run suite and build with P2 flags on and off; confirm no P0 or P1 regression, otherwise disable the P2 feature. Ensure all tests pass, ask the user if questions arise. Record actual evidence, unrun measurements, and remaining risks in `docs/evidence/final-report.md` without claiming deployment.
 
 ## Notes

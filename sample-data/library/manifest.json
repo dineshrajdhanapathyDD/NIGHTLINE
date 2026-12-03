@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "fileId": "nightline-user-guide",
+      "name": "NIGHTLINE User Guide",
+      "description": "Connecting, boards and threads, posting, search, and how the Sysop answers from cited posts.",
+      "category": "guide",
+      "format": "Plain text",
+      "contentType": "text/plain; charset=utf-8",
+      "byteSize": 2316,
+      "sha256": "218c9ae8594d41ac370205c711de9a99cf4baabe6dc8ee415304230c0130b8f7",
+      "downloadName": "nightline-user-guide.txt",
+      "href": "/library/nightline-user-guide.txt"
+    },
+    {
+      "fileId": "command-quick-reference",
+      "name": "Command Quick Reference",
+      "description": "Every terminal command, the five board IDs, and the input limits on one page.",
+      "category": "reference",
+      "format": "Plain text",
+      "contentType": "text/plain; charset=utf-8",
+      "byteSize": 1372,
+      "sha256": "e854da50d658c5c60601cf3f2d517d83b664a3763f0f93e65c91784d189b2936",
+      "downloadName": "nightline-command-reference.txt",
+      "href": "/library/command-quick-reference.txt"
+    },
+    {
+      "fileId": "bbs-etiquette-primer",
+      "name": "BBS Etiquette Primer",
+      "description": "A short history of single-line bulletin boards and the caller habits that came from them.",
+      "category": "history",
+      "format": "Plain text",
+      "contentType": "text/plain; charset=utf-8",
+      "byteSize": 2264,
+      "sha256": "3c9048cdbbf41f335b56ae1ff6c386325571751f1d23873e72a67c4fae84f05d",
+      "downloadName": "bbs-etiquette-primer.txt",
+      "href": "/library/bbs-etiquette-primer.txt"
+    },
+    {
+      "fileId": "nightline-ascii-logo",
+      "name": "NIGHTLINE ASCII Logo",
+      "description": "A 68-column 7-bit ASCII banner of the NIGHTLINE logo. No escape codes.",
+      "category": "art",
+      "format": "ASCII art",
+      "contentType": "text/plain; charset=utf-8",
+      "byteSize": 1532,
+      "sha256": "1e62e735fc060e481031bae0a6db00284f3a5d85a52c7fe35eea7fb89c132b6f",
+      "downloadName": "nightline-ascii-logo.txt",
+      "href": "/library/nightline-ascii-logo.txt"
+    },
+    {
+      "fileId": "codebreaker-strategy",
+      "name": "CODEBREAKER Strategy Notes",
+      "description": "Openings, digit placement, and endgame tips for the four-digit CODEBREAKER door game.",
+      "category": "games",
+      "format": "Plain text",
+      "contentType": "text/plain; charset=utf-8",
+      "byteSize": 1900,
+      "sha256": "4b5e8934d57b6222172d047260fcb78f4246f1320cbc3dc5c042e2bb6ad884f4",
+      "downloadName": "codebreaker-strategy.txt",
+      "href": "/library/codebreaker-strategy.txt"
+    }
+  ]
+}

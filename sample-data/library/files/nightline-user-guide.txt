@@ -1,0 +1,58 @@
+NIGHTLINE USER GUIDE
+====================
+
+NIGHTLINE is a terminal-style Bulletin Board System that runs in your
+browser. There is no modem to dial, but the shape of the place is the same:
+a short connect screen, a handful of boards, chronological threads, and a
+System Operator (the Sysop) who answers questions about the boards.
+
+1. CONNECTING
+-------------
+Open the site and wait for the status line. BBS ONLINE means the live
+service answered. LOCAL MODE means you are using built-in sample data in
+your own browser; nothing you post leaves the page.
+
+Press "Enter BBS" and pick a handle: 3 to 20 letters, digits, "_" or "-",
+starting with a letter or digit. Guest handles have no password and always
+carry the guest role.
+
+2. BOARDS AND THREADS
+---------------------
+There are five boards and nobody can add more:
+
+  TECH_TALK      general technology and tools
+  CLOUD_LAB      cloud and serverless experiments
+  AI_FRONTIER    AI systems and their limits
+  RETRO_CORNER   old machines, old networks, old habits
+  COMMUNITY      the board about this board
+
+A thread is one root post followed by flat replies, oldest reply first.
+There are no likes, no karma, and no ranking. New root posts appear at the
+top of a board because they are newer, not because they are popular.
+
+3. POSTING
+----------
+Type POST (or use the POST control) on a board. A root post needs a title
+of 3 to 120 characters and a body of 1 to 5,000 characters. Replies have
+no title. Your text is shown exactly as typed; markup is not rendered.
+
+4. SEARCH
+---------
+SEARCH followed by a keyword (2 to 100 characters) looks for posts that
+contain those words. Very common words are ignored. Results can be marked
+partial or truncated; that means the search stopped at its fixed limits,
+not that nothing else exists.
+
+5. THE SYSOP
+------------
+SYSOP followed by a question asks the System Operator. The Sysop reads
+NIGHTLINE posts and answers only from them, with citations you can open.
+If nothing matches, it says so. Answers are labeled live or fallback so you
+know whether the AI model or the deterministic fallback produced them.
+
+6. LEAVING
+----------
+LOGOUT ends your session. CLEAR only empties the visible transcript; your
+session and posts stay as they are.
+
+This guide was written for NIGHTLINE and is part of its curated file area.

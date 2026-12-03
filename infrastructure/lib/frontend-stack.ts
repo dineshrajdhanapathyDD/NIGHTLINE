@@ -29,6 +29,7 @@ import { CfnOutput, SecretValue, Stack, type StackProps } from "aws-cdk-lib";
 import { CfnApp, CfnBranch } from "aws-cdk-lib/aws-amplify";
 import type { Construct } from "constructs";
 import { ConfigError, type NightlineConfig, resourceName } from "./config.js";
+import { type HeaderRule, OptionalLibrary } from "./optional-library-stack.js";
 
 /** Monorepo application root and build output (relative to the repository root). */
 export const APP_ROOT = "frontend";
@@ -68,13 +69,15 @@ export interface FrontendStackProps extends StackProps {
   readonly repository?: string;
   /** Secrets Manager secret name holding the repository access token (plain SecretString). */
   readonly accessTokenSecretName?: string;
+  /** Library directory override (tests); defaults to `sample-data/library`. */
+  readonly libraryDir?: string;
 }
 
 const BRANCH_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,254}$/;
 const SECRET_NAME_PATTERN = /^[A-Za-z0-9/_+=.@-]{1,512}$/;
 
 /** Amplify monorepo build spec: `npm ci && npm run build` in `frontend/`, output `frontend/dist`. */
-export function buildSpec(): string {
+export function buildSpec(extraPreBuild: readonly string[] = []): string {
   return [
     "version: 1",
     "applications:",
@@ -83,6 +86,7 @@ export function buildSpec(): string {
     "      phases:",
     "        preBuild:",
     "          commands:",
+    ...extraPreBuild.map((c) => `            - ${c}`),
     "            - npm ci",
     "        build:",
     "          commands:",
@@ -99,15 +103,19 @@ export function buildSpec(): string {
 }
 
 /** Custom-headers YAML (monorepo format) applying the security headers to every path. */
-export function customHeaders(): string {
+export function customHeaders(extra: readonly HeaderRule[] = []): string {
   const quote = (v: string): string => `'${v.replace(/'/g, "''")}'`;
+  const rule = (r: HeaderRule): string[] => [
+    `      - pattern: ${quote(r.pattern)}`,
+    "        headers:",
+    ...r.headers.flatMap((h) => [`          - key: ${quote(h.key)}`, `            value: ${quote(h.value)}`]),
+  ];
   return [
     "applications:",
     `  - appRoot: ${APP_ROOT}`,
     "    customHeaders:",
-    "      - pattern: '**'",
-    "        headers:",
-    ...SECURITY_HEADERS.flatMap((h) => [`          - key: ${quote(h.key)}`, `            value: ${quote(h.value)}`]),
+    ...rule({ pattern: "**", headers: SECURITY_HEADERS }),
+    ...extra.flatMap(rule),
     "",
   ].join("\n");
 }
@@ -115,6 +123,8 @@ export function customHeaders(): string {
 export class FrontendStack extends Stack {
   readonly app: CfnApp;
   readonly branch: CfnBranch;
+  /** Present only when fileLibraryEnabled is true. */
+  readonly library?: OptionalLibrary;
 
   constructor(scope: Construct, id: string, props: FrontendStackProps) {
     super(scope, id, {
@@ -157,6 +167,14 @@ export class FrontendStack extends Stack {
       enablePullRequestPreview: false,
       environmentVariables: publicBuildVariables(config).map(([name, value]) => ({ name, value })),
     });
+
+    // P2: only when -c fileLibraryEnabled=true. Adds no resources, only build/header settings.
+    if (config.fileLibraryEnabled) {
+      this.library = new OptionalLibrary(this, "FileLibrary", {
+        app: this.app, branch: this.branch, renderHeaders: customHeaders, renderBuildSpec: buildSpec,
+        libraryDir: props.libraryDir,
+      });
+    }
 
     new CfnOutput(this, "AmplifyAppId", { value: this.app.attrAppId, description: "Amplify app ID" });
     new CfnOutput(this, "AmplifyBranchUrl", {

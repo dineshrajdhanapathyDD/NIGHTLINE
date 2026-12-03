@@ -1,0 +1,45 @@
+CODEBREAKER STRATEGY NOTES
+==========================
+
+NIGHTLINE CODEBREAKER is the board's door game. You get 10 guesses to find
+a four-digit code from 0000 to 9999. Leading zeroes and repeated digits are
+allowed, so 0707 is a valid code. After each guess you see two numbers:
+
+  EXACT      digits that are right and in the right place
+  MISPLACED  digits that are in the code but in a different place
+
+An invalid guess (not exactly four digits) does not use up a turn.
+
+OPENING: COUNT THE DIGITS FIRST
+-------------------------------
+A reliable opening finds which digits are in the code before worrying
+about positions. Guess 0000, then 1111, then 2222, and so on. Because
+every position holds the same digit, MISPLACED is always 0 and EXACT
+tells you exactly how many times that digit appears. Stop as soon as the
+counts add up to four. Repeated digits make this step more useful, not
+less: a code like 0707 shows up as "0000 -> 2 exact".
+
+A faster opening uses pairs, such as 0011 and 2233. It takes fewer turns
+but you must reason about which half of each pair matched.
+
+MIDGAME: PLACE ONE DIGIT AT A TIME
+----------------------------------
+Once you know the digits, fill the slots you are unsure about with a
+digit you already know is absent. If 5 is in the code and 9 is not, guess
+5999. One EXACT means 5 is in the first slot; zero means it is not, and
+you try 9599 next. Each "filler" guess answers one yes-or-no question
+cleanly.
+
+KEEP A TABLE
+------------
+Write the four slots across a line and cross out digits as you rule them
+out. Every hint you receive is a constraint; any later guess that breaks
+an earlier constraint is a wasted turn.
+
+ENDGAME
+-------
+With two slots left and two candidate digits, there are only two orders.
+Guess one; if it is wrong, the other is right. Count your remaining turns
+before trying anything clever.
+
+These notes are original NIGHTLINE documentation.

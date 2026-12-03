@@ -859,6 +859,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270499042
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796311873657
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796312968889
       }
     ],
     "28.1 Create the library manifest, assets, and optional CDK construct": [
@@ -866,6 +876,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270499171
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796311874232
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796312969539
       }
     ],
     "28.2 Implement FileLibrary UI": [
@@ -873,6 +893,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270499304
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796312975280
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796314044226
       }
     ],
     "29. Final checkpoint": [
@@ -880,6 +910,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270499430
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796314060727
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796315451414
       }
     ],
     "2. Backend shared foundations": [
@@ -1020,6 +1060,20 @@
         "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796309604655
+      }
+    ],
+    "27. Optional MCP adapter": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796312969030
+      }
+    ],
+    "28. Optional curated file library": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796314044657
       }
     ]
   }

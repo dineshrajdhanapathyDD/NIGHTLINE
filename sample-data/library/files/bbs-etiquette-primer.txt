@@ -1,0 +1,53 @@
+A SHORT PRIMER ON BBS ETIQUETTE
+===============================
+
+Before the web, a Bulletin Board System was usually one computer, one or
+a few phone lines, and one person who kept it running: the System
+Operator. Callers dialed in with a modem, read and left messages, traded
+files, played door games, and hung up so the next caller could get on.
+Many of the habits below came from that scarcity. They still make a small
+text community pleasant.
+
+ONE LINE, MANY CALLERS
+----------------------
+On a single-line board, every minute you spent online was a minute nobody
+else could call. Good callers read offline when they could, kept sessions
+short, and did not idle. On NIGHTLINE nobody is waiting for your line, but
+the same instinct applies to attention: say what you came to say.
+
+READ BEFORE YOU WRITE
+---------------------
+Read the board and the thread before posting. Somebody may already have
+asked your question, and a reply to an existing thread is easier to follow
+than a new thread that repeats it.
+
+STAY ON THE RIGHT BOARD
+-----------------------
+Boards exist so people can find things. Cloud questions go to the cloud
+board, old hardware to the retro board. If you are unsure, the community
+board is the place to ask where something belongs.
+
+WRITE FOR A SLOW TERMINAL
+-------------------------
+Plain text, short paragraphs, and a clear first line. Avoid walls of
+capital letters; they read as shouting, and they read that way in 1989
+too. Quote only the part you are answering.
+
+THE SYSOP IS A HOST, NOT A SEARCH ENGINE
+----------------------------------------
+Classic sysops answered questions about their own board and kept it
+running. NIGHTLINE's Sysop follows the same rule: it answers from what is
+posted here and cites it. Ask it about the boards, not about the world.
+
+BE A GOOD GUEST
+---------------
+Handles were often the only identity a caller had, and reputations were
+built one message at a time. Disagree with the post, not the person. If
+something breaks the rules, report it rather than arguing with it.
+
+HANG UP PROPERLY
+----------------
+Old boards asked callers to log off instead of dropping carrier, so the
+system could close files cleanly. Type LOGOUT when you are done.
+
+Written for NIGHTLINE's curated file area. Original text.

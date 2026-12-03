@@ -5,6 +5,7 @@ import { MessageComposer } from "../components/community/MessageComposer";
 import { MessageThread } from "../components/community/MessageThread";
 import { SearchView } from "../components/community/SearchView";
 import { GameWindow } from "../components/game/GameWindow";
+import { FileLibrary } from "../components/library/FileLibrary";
 import { ModerationQueue } from "../components/moderation/ModerationQueue";
 import { StatusPanel } from "../components/status/StatusPanel";
 import { SysopPanel } from "../components/sysop/SysopPanel";
@@ -72,7 +73,7 @@ export function buildRoutes(config: AppConfig): RouteObject[] {
     routes.push({ path: "/moderation", element: <ModerationQueue /> });
   }
   if (config.fileLibraryEnabled) {
-    routes.push(page("/library", "File Library", "Curated downloads."));
+    routes.push({ path: "/library", element: <FileLibrary /> });
   }
 
   routes.push({ path: "*", element: <NotFound /> });

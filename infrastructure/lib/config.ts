@@ -48,6 +48,12 @@ export interface NightlineConfig {
    * and MODERATION_ENABLED=true on that function.
    */
   readonly moderationEnabled: boolean;
+  /**
+   * P2 curated file library (`-c fileLibraryEnabled=true`). Default false. Only
+   * when true: the Amplify build copies the allowlisted files to `/library/`,
+   * the per-file download headers are added, and VITE_FILE_LIBRARY_ENABLED=true.
+   */
+  readonly fileLibraryEnabled: boolean;
   /** Optional public NIGHTLINE_VERSION. */
   readonly version?: string;
 }
@@ -69,6 +75,8 @@ export const SETTINGS = {
   version: { context: "nightlineVersion", envVar: "NIGHTLINE_VERSION" },
   /** Context only: a backend MODERATION_ENABLED in the shell must not change infrastructure. */
   moderationEnabled: { context: "moderationEnabled" },
+  /** Context only, for the same reason as moderationEnabled. */
+  fileLibraryEnabled: { context: "fileLibraryEnabled" },
 } as const;
 
 export class ConfigError extends Error {
@@ -182,6 +190,14 @@ export function loadConfig(context: ContextReader, env: NodeJS.ProcessEnv): Nigh
     problems.push(`invalid moderationEnabled "${moderationRaw}": expected true or false`);
   }
 
+  const libraryRaw = readValue(context, env, SETTINGS.fileLibraryEnabled.context) ?? "false";
+  let fileLibraryEnabled = false;
+  if (libraryRaw === "true" || libraryRaw === "false") {
+    fileLibraryEnabled = libraryRaw === "true";
+  } else {
+    problems.push(`invalid fileLibraryEnabled "${libraryRaw}": expected true or false`);
+  }
+
   const version = readValue(context, env, SETTINGS.version.context, SETTINGS.version.envVar);
   if (version !== undefined && !VERSION_PATTERN.test(version)) {
     problems.push("invalid nightlineVersion: use up to 40 letters, digits, '.', '_', '+', or '-'");
@@ -199,6 +215,7 @@ export function loadConfig(context: ContextReader, env: NodeJS.ProcessEnv): Nigh
     frontendOrigin: originRaw as string,
     liveAiEnabled,
     moderationEnabled,
+    fileLibraryEnabled,
     ...(bedrock ? { bedrock } : {}),
     ...(version ? { version } : {}),
   };

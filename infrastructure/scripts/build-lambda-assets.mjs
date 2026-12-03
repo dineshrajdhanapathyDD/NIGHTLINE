@@ -15,7 +15,7 @@
 
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const INFRA = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -122,7 +122,12 @@ function build() {
       });
     }
     if (spec.sampleData) {
-      cpSync(SAMPLE_DATA, join(dir, "sample-data"), { recursive: true, filter: (src) => !src.endsWith("README.md") });
+      // The P2 file library is served by Amplify, not the seed job; keep it out of the asset.
+      const library = join(SAMPLE_DATA, "library");
+      cpSync(SAMPLE_DATA, join(dir, "sample-data"), {
+        recursive: true,
+        filter: (src) => !src.endsWith("README.md") && src !== library && !src.startsWith(library + sep),
+      });
     }
     for (const group of spec.groups) writeFileSync(join(dir, `entry_${group}.py`), entryModule(group));
 
