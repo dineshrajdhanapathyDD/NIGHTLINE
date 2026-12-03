@@ -42,6 +42,12 @@ export interface NightlineConfig {
   readonly liveAiEnabled: boolean;
   /** Undefined means no Bedrock permission anywhere. */
   readonly bedrock?: BedrockConfig;
+  /**
+   * P1 moderation (`-c moderationEnabled=true`). Default false. Only when true:
+   * the ReportsByStatus GSI, the moderation function/role/routes, PATCH in CORS,
+   * and MODERATION_ENABLED=true on that function.
+   */
+  readonly moderationEnabled: boolean;
   /** Optional public NIGHTLINE_VERSION. */
   readonly version?: string;
 }
@@ -61,6 +67,8 @@ export const SETTINGS = {
   /** Foundation model behind an application inference profile (required for those). */
   bedrockUnderlyingModelId: { context: "bedrockUnderlyingModelId" },
   version: { context: "nightlineVersion", envVar: "NIGHTLINE_VERSION" },
+  /** Context only: a backend MODERATION_ENABLED in the shell must not change infrastructure. */
+  moderationEnabled: { context: "moderationEnabled" },
 } as const;
 
 export class ConfigError extends Error {
@@ -166,6 +174,14 @@ export function loadConfig(context: ContextReader, env: NodeJS.ProcessEnv): Nigh
     problems.push("liveAiEnabled=true requires bedrockModelId (no default model)");
   }
 
+  const moderationRaw = readValue(context, env, SETTINGS.moderationEnabled.context) ?? "false";
+  let moderationEnabled = false;
+  if (moderationRaw === "true" || moderationRaw === "false") {
+    moderationEnabled = moderationRaw === "true";
+  } else {
+    problems.push(`invalid moderationEnabled "${moderationRaw}": expected true or false`);
+  }
+
   const version = readValue(context, env, SETTINGS.version.context, SETTINGS.version.envVar);
   if (version !== undefined && !VERSION_PATTERN.test(version)) {
     problems.push("invalid nightlineVersion: use up to 40 letters, digits, '.', '_', '+', or '-'");
@@ -182,6 +198,7 @@ export function loadConfig(context: ContextReader, env: NodeJS.ProcessEnv): Nigh
     terminationProtection,
     frontendOrigin: originRaw as string,
     liveAiEnabled,
+    moderationEnabled,
     ...(bedrock ? { bedrock } : {}),
     ...(version ? { version } : {}),
   };

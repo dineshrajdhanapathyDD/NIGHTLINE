@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "nightline-backend-pytest-on-save",
+      "description": "Runs the backend pytest suite once from backend/ with HYPOTHESIS_PROFILE=dev when a backend source or test file is saved. Tests use in-memory adapters; no AWS calls.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])backend[\\\\/](agents|handlers|models|repositories|services|shared|tools|tests)[\\\\/].*\\.py$",
+      "timeout": 600,
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/backend-pytest.mjs"
+      }
+    }
+  ]
+}

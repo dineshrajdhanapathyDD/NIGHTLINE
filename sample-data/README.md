@@ -7,9 +7,18 @@ Deterministic, original NIGHTLINE fixtures. The AWS seed job (MaintenanceService
 | File | Contents |
 |---|---|
 | `boards.json` | The five boards `TECH_TALK`, `CLOUD_LAB`, `AI_FRONTIER`, `RETRO_CORNER`, `COMMUNITY` with name, description, `status`, and `createdAt` |
-| `discussions.json` | 29 posts: 12 root posts and 17 replies by 9 handles, dated 2025-03-03 to 2025-03-09 UTC |
+| `discussions.json` | 29 posts: 11 root posts and 18 replies by 9 handles, dated 2025-03-03 to 2025-03-09 UTC |
 
 Both files carry `schemaVersion: 1`.
+
+Per board (roots / replies): `TECH_TALK` 2 / 4, `CLOUD_LAB` 3 / 4, `AI_FRONTIER` 2 / 3, `RETRO_CORNER` 2 / 3, `COMMUNITY` 2 / 4.
+
+## How the fixtures are used
+
+Both modes read these same two files. Do not copy or fork them into either package; change them here and both sides pick up the change.
+
+- **Backend seed.** `repositories/memory.py` (`load_sample_fixtures`, `seed_sample_data`) parses and validates the files. `MaintenanceService.seed` runs that through the maintenance port and records the schema version. In AWS the maintenance Lambda runs it when invoked with exactly `{"action": "seed"}`; `npm run build:lambda` copies this directory (without this README) into the `maintenance` asset. Invoking the seed against a deployed table needs explicit approval (`docs/deployment.md`). Backend tests also build an `InMemoryRepository` from these files.
+- **Frontend Local_Mode.** `frontend/src/lib/local/repository.ts` imports `boards.json` and `discussions.json` at build time, validates them with the public schema parsers, and drops the `kind` hint. Local posts created in the browser are stored separately under the `nightline:local:v1` key; resetting Local_Mode removes that key and never changes these files.
 
 ## Post shape and invariants
 

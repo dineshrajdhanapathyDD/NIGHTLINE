@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "nightline-security-sensitive-review",
+      "description": "Asks the agent to review a just-saved authentication, authorization, session, secret, logging, Sysop agent/tool, or IAM/CDK file against .kiro/steering/security.md. Advisory only; it cannot block.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])(backend[\\\\/](services[\\\\/](identity|moderation|rate_limit)\\.py|handlers[\\\\/](pipeline|session|moderation)\\.py|shared[\\\\/](secrets|config|logging|cursors)\\.py|repositories[\\\\/]dynamo[\\\\/]sessions\\.py|agents[\\\\/].*\\.py|tools[\\\\/].*\\.py)|infrastructure[\\\\/](lib[\\\\/](backend-stack|data-stack|frontend-stack|config)\\.ts|scripts[\\\\/](preflight|readback)\\.ts))$",
+      "action": {
+        "type": "agent",
+        "prompt": "A security-sensitive NIGHTLINE file was just saved. Review only the change you just made in that file against .kiro/steering/security.md and report findings as a short list (file, line, rule, problem), or state that you found none. Check: (1) sessions: 384-bit credential, only the HMAC-SHA-256 pepper hash stored, __Host- cookie flags and Max-Age, credential never in URLs, logs, bodies, or browser storage, guest role always guest, client role/userId/claims ignored, strict cookie parsing; (2) demo access: disabled by default, allowlisted handles and role map only, constant-time credential check for moderator, every failure is the same 403 DEMO_ACCESS_DENIED with no handle, role, or check-revealing detail; (3) pipeline order kept, new routes added through Route(...), exact Origin == FRONTEND_ORIGIN on state-changing cookie requests, CORS exactly [frontendOrigin], no-store/nosniff/X-Request-Id headers; (4) logging only through StructuredLogger, ALLOWED_FIELDS not widened to bodies, headers, cookies, questions, prompts, model output, post content, or secrets; (5) Sysop: untrusted channels kept separate and escaped, P0 tools read-only and allowlisted, no write tools in P0 (flag_post only behind MODERATION_ENABLED and report-only), citations validated, invalid tool calls count toward the 6-call budget; (6) IAM and CDK: one role per handler group, exact actions and ARNs, no dynamodb:Scan, no wildcard actions or resources except the own log-stream :* suffix, Bedrock InvokeModel only on the Sysop role for the configured model, no hardcoded account or Region; (7) no Scan in persistence, conditional writes for state changes; (8) no secret values in code, config, logs, tests, or env files (parameter names or ARNs only). Do not run deploy, diff, bootstrap, destroy, seed, or any AWS command. Do not make unrelated edits; only correct a violation you introduced in this change, and say what you changed."
+      }
+    }
+  ]
+}

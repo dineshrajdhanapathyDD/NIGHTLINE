@@ -1,7 +1,7 @@
 """DynamoDB single-table adapter (design 4.2-4.6, 5.1-5.5).
 
 ``DynamoRepository`` implements the Session, Board, Post, Search, Status,
-Idempotency, Rate, and Maintenance ports over one table whose name is injected.
+Idempotency, Rate, Maintenance, and P1 Moderation ports over one table whose name is injected.
 Search token entries join the post transaction through the ``search_entries``
 hook; ``create_dynamo_repository`` wires the real builder
 (``search.search_entry_items``) and is what application code should use.
@@ -15,6 +15,13 @@ from __future__ import annotations
 from ..ports import WorkCounters
 from .boards import DynamoBoardStore, DynamoMaintenanceStore
 from .idempotency import DynamoIdempotencyStore
+from .moderation import (
+    GSI3PK,
+    GSI3SK,
+    REPORTS_BY_STATUS_INDEX,
+    REPORTS_BY_STATUS_PROJECTION,
+    DynamoModerationStore,
+)
 from .posts import DynamoPostStore, SearchEntryBuilder, no_search_entries
 from .rates import DynamoRateStore
 from .search import (
@@ -38,8 +45,12 @@ from .table import (
 
 
 class DynamoRepository(DynamoSessionStore, DynamoBoardStore, DynamoPostStore, DynamoSearchStore,
-                       DynamoIdempotencyStore, DynamoRateStore, DynamoMaintenanceStore):
+                       DynamoIdempotencyStore, DynamoRateStore, DynamoMaintenanceStore,
+                       DynamoModerationStore):
     """All implemented ports over one ``DynamoTable``; ``work`` is shared.
+
+    The P1 moderation methods are present on the adapter but only reachable
+    through ``ModerationService`` when Moderation_Enabled is active.
 
     The constructor default writes no token entries (kept for focused tests);
     use ``create_dynamo_repository`` so posts are searchable from commit.
@@ -62,6 +73,11 @@ def create_dynamo_repository(table: DynamoTable) -> DynamoRepository:
 
 __all__ = [
     "BOARD_ROOTS_INDEX",
+    "GSI3PK",
+    "GSI3SK",
+    "REPORTS_BY_STATUS_INDEX",
+    "REPORTS_BY_STATUS_PROJECTION",
+    "DynamoModerationStore",
     "SNAPSHOT_MAX",
     "THREAD_REPLIES_INDEX",
     "TTL_ATTRIBUTE",

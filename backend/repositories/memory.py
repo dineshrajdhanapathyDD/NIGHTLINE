@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import threading
 from bisect import bisect_left, bisect_right, insort
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Sequence
 
@@ -45,9 +46,15 @@ from .ports import (
     HandleReservation,
     IdempotencyRecord,
     IdempotencyScope,
+    REPORTS_PAGE_MAX,
     MaintenanceRepository,
     PagePosition,
     PostPage,
+    ReportDedupe,
+    ReportPage,
+    ReportRecord,
+    ReportStatus,
+    ReportSummary,
     SearchEntry,
     SearchEntryKey,
     SearchTerm,
@@ -56,6 +63,7 @@ from .ports import (
     TermWindow,
     UserRecord,
     WorkCounters,
+    report_dedupe_expiry,
 )
 
 SAMPLE_DATA_DIR = Path(__file__).resolve().parents[2] / "sample-data"
@@ -94,8 +102,8 @@ def _check_terms(terms: Sequence[SearchTerm]) -> tuple[SearchTerm, ...]:
 
 
 class InMemoryRepository:
-    """Implements Session, Board, Post, Search, Status, Idempotency, Rate, and
-    Maintenance repository ports over process memory."""
+    """Implements Session, Board, Post, Search, Status, Idempotency, Rate,
+    Maintenance, and (P1) Moderation repository ports over process memory."""
 
     def __init__(self) -> None:
         self.work = WorkCounters()
@@ -117,6 +125,9 @@ class InMemoryRepository:
         self._ai_health: AiHealth | None = None
         self._checkpoints: dict[str, Checkpoint] = {}
         self._schema_version: int | None = None
+        self._reports: dict[str, ReportRecord] = {}
+        self._report_index: dict[ReportStatus, list[_Key]] = {}  # sparse ReportsByStatus
+        self._report_dedupe: dict[tuple[str, str], ReportDedupe] = {}
 
     # ------------------------------------------------------------------ sessions
 
@@ -427,6 +438,72 @@ class InMemoryRepository:
             self.work.write += 1
             return count
 
+    # ------------------------------------------------------------------ moderation (P1)
+
+    def create_report(self, report: ReportRecord, *, idempotency: IdempotencyRecord | None,
+                      now: str, replaces_report_id: str | None = None) -> None:
+        if report.status is not ReportStatus.OPEN or report.version != 1:
+            raise ValueError("a new report must be open at version 1")
+        dedupe_key = (report.reporter_id, report.post_id)
+        with self._lock:
+            self._check_idempotency_absent(idempotency, now)
+            post = self._posts.get(report.post_id)
+            if post is None or post.status is not PostStatus.ACTIVE:
+                raise ConditionFailedError(ConditionReason.POST_NOT_ACTIVE)
+            existing = self._report_dedupe.get(dedupe_key)
+            if (existing is not None and not existing.is_expired(now)
+                    and (replaces_report_id is None or existing.report_id != replaces_report_id)):
+                raise ConditionFailedError(ConditionReason.REPORT_DUPLICATE)
+            if report.report_id in self._reports:
+                raise ConditionFailedError(ConditionReason.REPORT_EXISTS)
+            self._reports[report.report_id] = report
+            insort(self._report_index.setdefault(report.status, []),
+                   (report.created_at, report.report_id))
+            self._report_dedupe[dedupe_key] = ReportDedupe(
+                report.reporter_id, report.post_id, report.report_id,
+                report_dedupe_expiry(report.created_at))
+            if idempotency is not None:
+                self._idempotency[self._idem_key(idempotency.scope)] = idempotency
+            self.work.transact_write += 1
+
+    def get_report(self, report_id: str) -> ReportRecord | None:
+        with self._lock:
+            self.work.get_item += 1
+            return self._reports.get(report_id)
+
+    def get_report_dedupe(self, reporter_id: str, post_id: str) -> ReportDedupe | None:
+        with self._lock:
+            self.work.get_item += 1
+            return self._report_dedupe.get((reporter_id, post_id))
+
+    def list_reports(self, status: ReportStatus, *, limit: int,
+                     after: PagePosition | None = None) -> ReportPage:
+        _check_limit(limit, REPORTS_PAGE_MAX)
+        wanted = ReportStatus(status)
+        with self._lock:
+            self.work.query += 1
+            window, more = _asc_window(self._report_index.get(wanted, []), after, limit)
+            reports = tuple(_summary(self._reports[rid]) for _, rid in window)
+            return ReportPage(reports, PagePosition(*window[-1]) if more else None)
+
+    def review_report(self, report_id: str, *, expected_version: int, reviewed_by: str,
+                      reviewed_at: str) -> ReportRecord:
+        with self._lock:
+            self.work.write += 1
+            stored = self._reports.get(report_id)
+            if stored is None:
+                raise ConditionFailedError(ConditionReason.REPORT_NOT_FOUND)
+            if stored.status is not ReportStatus.OPEN or stored.version != expected_version:
+                raise ConditionFailedError(ConditionReason.REPORT_STATE_CONFLICT)
+            updated = replace(stored, status=ReportStatus.REVIEWED, reviewed_at=reviewed_at,
+                              reviewed_by=reviewed_by, version=stored.version + 1)
+            key: _Key = (stored.created_at, stored.report_id)
+            old_index = self._report_index[stored.status]
+            del old_index[bisect_left(old_index, key)]
+            insort(self._report_index.setdefault(updated.status, []), key)
+            self._reports[report_id] = updated
+            return updated
+
     # ------------------------------------------------------------------ maintenance
 
     def seed_board(self, board: BoardRecord) -> bool:
@@ -494,6 +571,13 @@ class InMemoryRepository:
         seed_sample_data(repo, sample_dir=sample_dir)
         repo.work.reset()
         return repo
+
+
+def _summary(report: ReportRecord) -> ReportSummary:
+    """The ``ReportsByStatus`` INCLUDE projection of a report."""
+    return ReportSummary(report.report_id, report.post_id, report.board_id, report.handle,
+                         report.reason, report.status, report.created_at, report.reviewed_at,
+                         report.version)
 
 
 # ---------------------------------------------------------------------- tokenizing

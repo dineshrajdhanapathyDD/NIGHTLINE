@@ -26,7 +26,10 @@ import {
   parseBoardPostsResponse,
   parseBoardResponse,
   parseBoardsResponse,
+  parseCreatedReportResponse,
   parsePostResponse,
+  parseReportsResponse,
+  parseReviewedReportResponse,
   parseSearchResponse,
   parseSessionResponse,
   parseSysopResponse,
@@ -36,7 +39,11 @@ import {
   type BoardPostsResponse,
   type BoardResponse,
   type BoardsResponse,
+  type CreatedReportResponse,
   type PostResponse,
+  type ReportStatus,
+  type ReportsResponse,
+  type ReviewedReportResponse,
   type SearchResponse,
   type SessionResponse,
   type SysopResponse,
@@ -118,6 +125,21 @@ export interface SysopChatInput {
   readonly question: string;
   readonly boardId?: BoardId;
   readonly threadId?: string;
+}
+
+/** P1 `POST /posts/{postId}/report` body. */
+export interface ReportPostInput {
+  readonly reason: string;
+}
+
+/** P1 `GET /moderation/reports` query. `status` defaults to `open` on the server. */
+export interface ListReportsInput extends PageQuery {
+  readonly status?: ReportStatus;
+}
+
+/** P1 `PATCH /moderation/reports/{reportId}`: the report version the moderator saw. */
+export interface ReviewReportInput {
+  readonly version: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -277,6 +299,12 @@ export interface ApiClient {
   search(input: SearchInput, options?: RequestOptions): Promise<SearchResponse>;
   askSysop(input: SysopChatInput, options?: RequestOptions): Promise<SysopResponse>;
   getSystemStatus(options?: RequestOptions): Promise<SystemStatus>;
+  /** P1, Moderation_Enabled only (404 otherwise). Needs an active session. */
+  reportPost(postId: string, input: ReportPostInput, options?: MutationOptions): Promise<CreatedReportResponse>;
+  /** P1 moderator queue. Non-moderators get 403 with no report data. */
+  listReports(input?: ListReportsInput, options?: RequestOptions): Promise<ReportsResponse>;
+  /** P1 `open -> reviewed` at the given version; a stale version is 409 `REPORT_VERSION_CONFLICT`. */
+  reviewReport(reportId: string, input: ReviewReportInput, options?: RequestOptions): Promise<ReviewedReportResponse>;
 }
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
@@ -469,6 +497,28 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     },
     getSystemStatus(options = {}) {
       return send({ method: "GET", path: "/system/status", signal: options.signal, parse: parseSystemStatus });
+    },
+    reportPost(postId, input, options = {}) {
+      const path = `/posts/${segment(postId)}/report`;
+      return sendCreate(`reportPost:${postId}`, path, { reason: input.reason }, parseCreatedReportResponse, options);
+    },
+    listReports(input = {}, options = {}) {
+      return send({
+        method: "GET",
+        path: "/moderation/reports",
+        query: { status: input.status, cursor: input.cursor, limit: input.limit },
+        signal: options.signal,
+        parse: (value) => parseReportsResponse(value, input.status ?? "open"),
+      });
+    },
+    reviewReport(reportId, input, options = {}) {
+      return send({
+        method: "PATCH",
+        path: `/moderation/reports/${segment(reportId)}`,
+        body: { status: "reviewed", version: input.version },
+        signal: options.signal,
+        parse: parseReviewedReportResponse,
+      });
     },
   };
 }

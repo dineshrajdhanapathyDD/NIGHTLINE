@@ -178,9 +178,12 @@ describe("session and status", () => {
       backend: { status: "ok" },
       serverTime: "2026-12-02T10:25:30.123Z",
       version: "0.1.0",
+      observedAt: "2026-12-02T10:25:30.100Z",
       unavailable: ["counts.threads", "counts.messages"],
     };
     expect(parseSystemStatus(status).counts.threads).toBeNull();
+    expect(parseSystemStatus({ ...status, version: null }).version).toBeNull();
+    expect(() => parseSystemStatus({ ...status, observedAt: undefined })).toThrow(SchemaError);
     expect(() => parseSystemStatus({ ...status, counts: { ...status.counts, threads: "0" } })).toThrow(SchemaError);
   });
 });

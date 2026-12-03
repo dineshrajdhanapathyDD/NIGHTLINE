@@ -24,7 +24,16 @@ export const LAMBDA_RUNTIME = Runtime.PYTHON_3_13;
 export const LAMBDA_ARCHITECTURE = Architecture.X86_64;
 
 export type AssetName = "core" | "sysop" | "maintenance";
-export type HandlerGroup = "session" | "community-read" | "community-write" | "sysop" | "maintenance";
+/** Always-synthesized P0 groups. */
+export type P0HandlerGroup = "session" | "community-read" | "community-write" | "sysop" | "maintenance";
+/** P1 groups synthesized only when their feature flag is on. */
+export type GatedHandlerGroup = "moderation";
+export type HandlerGroup = P0HandlerGroup | GatedHandlerGroup;
+
+/** Feature flags that decide which gated groups exist (subset of NightlineConfig). */
+export interface HandlerGroupFlags {
+  readonly moderationEnabled: boolean;
+}
 
 export interface HandlerGroupSpec {
   readonly asset: AssetName;
@@ -32,16 +41,29 @@ export interface HandlerGroupSpec {
   readonly handler: string;
   /** Backend module that exposes `handler`. */
   readonly backendModule: string;
+  /** Feature flag that must be true for the group to be synthesized; absent for P0. */
+  readonly gate?: keyof HandlerGroupFlags;
 }
 
-/** Must match scripts/build-lambda-assets.mjs. */
+/** Must match scripts/build-lambda-assets.mjs. Gated groups come last so P0 resource order is unchanged. */
 export const HANDLER_GROUPS: Record<HandlerGroup, HandlerGroupSpec> = {
   "session": { asset: "core", handler: "entry_session.handler", backendModule: "handlers.session" },
   "community-read": { asset: "core", handler: "entry_community_read.handler", backendModule: "handlers.community_read" },
   "community-write": { asset: "core", handler: "entry_community_write.handler", backendModule: "handlers.community_write" },
   "sysop": { asset: "sysop", handler: "entry_sysop.handler", backendModule: "handlers.sysop" },
   "maintenance": { asset: "maintenance", handler: "entry_maintenance.handler", backendModule: "handlers.maintenance" },
+  "moderation": {
+    asset: "core", handler: "entry_moderation.handler", backendModule: "handlers.moderation", gate: "moderationEnabled",
+  },
 };
+
+/** Handler groups to synthesize (and read back) for the given flags, in HANDLER_GROUPS order. */
+export function enabledHandlerGroups(flags: HandlerGroupFlags): HandlerGroup[] {
+  return (Object.keys(HANDLER_GROUPS) as HandlerGroup[]).filter((group) => {
+    const gate = HANDLER_GROUPS[group].gate;
+    return gate === undefined || flags[gate];
+  });
+}
 
 /** Context key that overrides the asset root (tests point it at stub assets). */
 export const ASSET_DIR_CONTEXT = "lambdaAssetDir";

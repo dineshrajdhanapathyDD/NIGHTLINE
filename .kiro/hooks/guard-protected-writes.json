@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "nightline-guard-protected-writes",
+      "description": "Blocks (exit 2) agent file-tool calls whose path-like arguments target .env or .env.* (except .env.example), *.pem, *.key, or cdk.context.json. Reads tool_input from the PreToolUse JSON on stdin. Does not inspect shell commands.",
+      "trigger": "PreToolUse",
+      "matcher": "write",
+      "timeout": 10,
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/guard-protected-writes.mjs"
+      }
+    }
+  ]
+}

@@ -621,6 +621,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497081
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301848676
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796302521184
       }
     ],
     "20.3 Implement the moderation handler and conditional CDK resources": [
@@ -628,6 +638,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497207
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796302627491
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303766864
       }
     ],
     "20.4 Implement guarded `flag_post` tool": [
@@ -635,6 +655,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497339
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303826788
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796305406777
       }
     ],
     "20.5 Implement ModerationQueue UI and local reports": [
@@ -642,6 +672,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497471
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796305424521
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796307328497
       }
     ],
     "21.1 Implement game engine": [
@@ -649,6 +689,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497593
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301849670
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796302522346
       }
     ],
     "21.3 Implement GameWindow": [
@@ -656,6 +706,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497723
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796302627893
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303768977
       }
     ],
     "22.1 Implement StatusPanel and backend metrics": [
@@ -663,6 +723,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270497908
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303828092
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796305409524
       }
     ],
     "24.1 Write steering files": [
@@ -670,6 +740,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498038
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796301849834
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796302522648
       }
     ],
     "24.2 Write Kiro hooks": [
@@ -677,6 +757,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498177
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796302628258
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303768631
       }
     ],
     "24.3 Write the specialist agent": [
@@ -684,6 +774,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498358
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303828371
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796305408078
       }
     ],
     "25.1 Write README, example env files, LICENSE, and `.gitignore` review": [
@@ -691,6 +791,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498503
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796307336651
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796308548694
       }
     ],
     "25.2 Write API, architecture, and sample-data docs": [
@@ -698,6 +808,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498637
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796308556538
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796309604210
       }
     ],
     "25.3 Write the three-minute demo script and operations runbook": [
@@ -705,6 +825,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498763
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796308556832
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796309604537
       }
     ],
     "26. Checkpoint - P1 gate before P2": [
@@ -712,6 +842,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270498906
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796309611334
+      },
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796311810398
       }
     ],
     "27.1 Implement MCP adapter over existing services": [
@@ -845,6 +985,41 @@
         "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796301022461
+      }
+    ],
+    "21. NIGHTLINE CODEBREAKER": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796303769250
+      }
+    ],
+    "24. Kiro steering, hooks, and specialist agent": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796305408352
+      }
+    ],
+    "22. Verified status screen and observability": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796305409764
+      }
+    ],
+    "20. Moderation behind Moderation_Enabled": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796307328903
+      }
+    ],
+    "25. Documentation and demo readiness": [
+      {
+        "executionId": "af1f1dac-bc7b-4770-8066-e0eb5ddd37f7",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796309604655
       }
     ]
   }

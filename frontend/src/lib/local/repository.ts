@@ -134,9 +134,42 @@ export function loadSampleData(): SampleData {
 // Persistence
 // ---------------------------------------------------------------------------
 
-interface StoredNamespace {
-  readonly version: number;
-  readonly posts: readonly Post[];
+/**
+ * The current namespace object when it is readable and at the current schema
+ * version, else null. Members: `posts` (this module) and `reports` (P1,
+ * `reports.ts`). Callers still validate every member they read.
+ */
+export function readNamespace(storage: LocalStorageLike): Record<string, unknown> | null {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(LOCAL_NAMESPACE);
+  } catch {
+    return null;
+  }
+  if (raw === null) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+  const ns = parsed as Record<string, unknown>;
+  return ns.version === LOCAL_SCHEMA_VERSION ? ns : null;
+}
+
+/**
+ * Replaces one member of the namespace and keeps the others, so posts and
+ * reports share the single versioned key that reset removes.
+ */
+export function writeNamespaceMember(storage: LocalStorageLike, member: "posts" | "reports", value: unknown): void {
+  const current = readNamespace(storage) ?? {};
+  const next = { ...current, version: LOCAL_SCHEMA_VERSION, [member]: value };
+  try {
+    storage.setItem(LOCAL_NAMESPACE, JSON.stringify(next));
+  } catch {
+    throw localError("DEPENDENCY_UNAVAILABLE");
+  }
 }
 
 /**
@@ -145,23 +178,8 @@ interface StoredNamespace {
  * known root in the same board.
  */
 function readLocalPosts(storage: LocalStorageLike, seedById: ReadonlyMap<string, Post>): Post[] {
-  let raw: string | null;
-  try {
-    raw = storage.getItem(LOCAL_NAMESPACE);
-  } catch {
-    return [];
-  }
-  if (raw === null) return [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return [];
-  }
-  const ns = parsed as Partial<StoredNamespace> | null;
-  if (ns === null || typeof ns !== "object" || ns.version !== LOCAL_SCHEMA_VERSION || !Array.isArray(ns.posts)) {
-    return [];
-  }
+  const ns = readNamespace(storage);
+  if (ns === null || !Array.isArray(ns.posts)) return [];
   const accepted = new Map<string, Post>();
   for (const value of ns.posts) {
     let post: Post;
@@ -181,12 +199,7 @@ function readLocalPosts(storage: LocalStorageLike, seedById: ReadonlyMap<string,
 }
 
 function writeLocalPosts(storage: LocalStorageLike, posts: readonly Post[]): void {
-  const ns: StoredNamespace = { version: LOCAL_SCHEMA_VERSION, posts };
-  try {
-    storage.setItem(LOCAL_NAMESPACE, JSON.stringify(ns));
-  } catch {
-    throw localError("DEPENDENCY_UNAVAILABLE");
-  }
+  writeNamespaceMember(storage, "posts", posts);
 }
 
 // ---------------------------------------------------------------------------

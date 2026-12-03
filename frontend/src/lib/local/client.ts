@@ -8,9 +8,10 @@
 
 import { MutationIntent, canonicalJson, type ApiClient } from "../api/client";
 import { abortedError } from "../api/errors";
-import type { PostResponse, Session } from "../api/schemas";
+import type { CreatedReportResponse, PostResponse, Session } from "../api/schemas";
 import { localError } from "./errors";
 import { answerLocalSysop } from "./fallback";
+import { createLocalReports, type ReportActor } from "./reports";
 import { createLocalRepository, type LocalRepositoryOptions } from "./repository";
 import { searchPosts } from "./search";
 import { validateHandle } from "./validation";
@@ -18,11 +19,26 @@ import { validateHandle } from "./validation";
 export const LOCAL_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 export const LOCAL_VERSION = "local";
 
-export function createLocalApiClient(options: LocalRepositoryOptions): ApiClient {
+export interface LocalApiClientOptions extends LocalRepositoryOptions {
+  /** Mirrors `Moderation_Enabled`: when false every report operation is 404. */
+  readonly moderationEnabled?: boolean;
+  /** Generates the ID for the n-th local report (1-based). */
+  readonly newReportId?: (sequence: number) => string;
+}
+
+export function createLocalApiClient(options: LocalApiClientOptions): ApiClient {
   const now = options.now ?? Date.now;
   const repo = createLocalRepository({ ...options, now });
+  const reports = createLocalReports({
+    storage: options.storage,
+    enabled: options.moderationEnabled ?? false,
+    findPost: repo.findPost,
+    now,
+    newReportId: options.newReportId,
+  });
   let session: Session | null = null;
   const replays = new Map<string, PostResponse>();
+  const reportReplays = new Map<string, CreatedReportResponse>();
 
   function run<T>(signal: AbortSignal | undefined, task: () => T): Promise<T> {
     if (signal?.aborted) return Promise.reject(abortedError());
@@ -39,6 +55,12 @@ export function createLocalApiClient(options: LocalRepositoryOptions): ApiClient
       throw localError("UNAUTHENTICATED");
     }
     return session;
+  }
+
+  /** Local sessions carry no user ID; the handle is the reporter key. */
+  function actor(): ReportActor {
+    const { handle, role } = activeSession();
+    return { reporter: handle, role };
   }
 
   function create(operation: string, body: unknown, intent: MutationIntent | undefined, make: () => PostResponse) {
@@ -109,6 +131,7 @@ export function createLocalApiClient(options: LocalRepositoryOptions): ApiClient
     getSystemStatus(opts = {}) {
       return run(opts.signal, () => {
         const { boards } = repo.listBoards();
+        const observedAt = new Date(now()).toISOString();
         return {
           bbsName: "NIGHTLINE",
           sessionHandle: session?.handle ?? null,
@@ -119,10 +142,36 @@ export function createLocalApiClient(options: LocalRepositoryOptions): ApiClient
           },
           ai: { status: "fallback", checkedAt: null },
           backend: { status: "local" },
-          serverTime: new Date(now()).toISOString(),
+          serverTime: observedAt,
           version: LOCAL_VERSION,
+          observedAt,
           unavailable: [],
         };
+      });
+    },
+    reportPost(postId, input, opts = {}) {
+      return run(opts.signal, () => {
+        if (!(options.moderationEnabled ?? false)) throw localError("NOT_FOUND");
+        const reporter = actor();
+        const mutation = opts.intent ?? new MutationIntent();
+        mutation.bind(`reportPost:${postId}`, canonicalJson({ reason: input.reason }));
+        const replay = reportReplays.get(mutation.key);
+        if (replay !== undefined) return replay;
+        const result = reports.create(reporter, postId, { reason: input.reason });
+        reportReplays.set(mutation.key, result);
+        return result;
+      });
+    },
+    listReports(input = {}, opts = {}) {
+      return run(opts.signal, () => {
+        if (!(options.moderationEnabled ?? false)) throw localError("NOT_FOUND");
+        return reports.list(actor(), input);
+      });
+    },
+    reviewReport(reportId, input, opts = {}) {
+      return run(opts.signal, () => {
+        if (!(options.moderationEnabled ?? false)) throw localError("NOT_FOUND");
+        return reports.review(actor(), reportId, { status: "reviewed", version: input.version });
       });
     },
   };

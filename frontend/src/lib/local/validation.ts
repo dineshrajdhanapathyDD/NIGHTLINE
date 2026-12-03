@@ -18,6 +18,8 @@ export const KEYWORD_MIN = 2;
 export const KEYWORD_MAX = 100;
 export const QUESTION_MIN = 1;
 export const QUESTION_MAX = 1000;
+export const REASON_MIN = 10;
+export const REASON_MAX = 500;
 
 export interface PageLimit {
   readonly default: number;
@@ -27,6 +29,7 @@ export interface PageLimit {
 export const ROOTS_PAGE: PageLimit = { default: 20, maximum: 50 };
 export const REPLIES_PAGE: PageLimit = { default: 50, maximum: 100 };
 export const SEARCH_PAGE: PageLimit = { default: 20, maximum: 50 };
+export const REPORTS_PAGE: PageLimit = { default: 20, maximum: 50 };
 
 export function codePointLength(value: string): number {
   return Array.from(value).length;
@@ -51,6 +54,7 @@ export const validateContent = (value: unknown): string => trimmed(value, "conte
 export const validateKeyword = (value: unknown): string => trimmed(value, "q", KEYWORD_MIN, KEYWORD_MAX);
 export const validateQuestion = (value: unknown): string =>
   trimmed(value, "question", QUESTION_MIN, QUESTION_MAX);
+export const validateReportReason = (value: unknown): string => trimmed(value, "reason", REASON_MIN, REASON_MAX);
 
 export function validateHandle(value: unknown, field = "handle"): string {
   if (typeof value !== "string" || !HANDLE_PATTERN.test(value)) {

@@ -31,7 +31,9 @@ const MESSAGE_BY_CODE: Partial<Record<ServerErrorCode, string>> = {
   ROOT_POST_REQUIRED: "Replies can only be made to a root post. Use the thread's root post ID.",
   INVALID_CURSOR: "The page cursor is not valid for this request. Start again from the first page.",
   UNAUTHENTICATED: "Your session has ended. Enter as a guest to continue.",
+  FORBIDDEN: "You do not have permission to perform this action.",
   NOT_FOUND: "That item was not found.",
+  REPORT_VERSION_CONFLICT: "This report changed. Refresh the queue and try again.",
   DEPENDENCY_UNAVAILABLE: "Local browser storage is unavailable. Local posts cannot be saved.",
 };
 

@@ -294,3 +294,62 @@ describe("abort and out-of-order protection", () => {
     await expect(fresh).resolves.toMatchObject({ status: "current" });
   });
 });
+
+describe("P1 moderation methods", () => {
+  const REPORT_ID = "018f47a2-7c31-7d52-a0a4-6f5b7d72c0aa";
+  const reason = "Contains a phishing link to a fake login page.";
+  const queueItem = {
+    reportId: REPORT_ID,
+    postId: ROOT_ID,
+    boardId: "TECH_TALK",
+    handle: "NightOwl_7",
+    reason,
+    status: "open",
+    createdAt: "2026-12-02T11:00:00.000Z",
+    reviewedAt: null,
+    version: 1,
+    post: rootPost,
+  };
+
+  it("reports a post with an Idempotency-Key, reusing the intent on retry, and never auto-retries", async () => {
+    const created = { report: { reportId: REPORT_ID, postId: ROOT_ID, reason, status: "open", createdAt: "2026-12-02T11:00:00.000Z" } };
+    const { client, fetch, sleep } = setup(new TypeError("fail"), json(202, created));
+    const intent = createMutationIntent();
+    await rejection(client.reportPost(ROOT_ID, { reason }, { intent }));
+    await expect(client.reportPost(ROOT_ID, { reason }, { intent })).resolves.toEqual(created);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(sleep).not.toHaveBeenCalled();
+    expect(fetch.mock.calls[0]?.[0]).toBe(`/api/posts/${ROOT_ID}/report`);
+    expect(fetch.mock.calls[0]?.[1].method).toBe("POST");
+    expect(headersOf(fetch, 0)["Idempotency-Key"]).toBe(intent.key);
+    expect(headersOf(fetch, 1)["Idempotency-Key"]).toBe(intent.key);
+    expect(fetch.mock.calls[1]?.[1].body).toBe(JSON.stringify({ reason }));
+    await expect(client.reportPost(ROOT_ID, { reason: "Another reason text." }, { intent })).rejects.toBeInstanceOf(TypeError);
+  });
+
+  it("lists the queue with status, cursor, and limit and drops unexpected members", async () => {
+    const { client, fetch } = setup(
+      json(200, { reports: [{ ...queueItem, reporterId: "u-1" }], page: { hasMore: false, nextCursor: null } }),
+      json(200, { reports: [queueItem], page: { hasMore: false, nextCursor: null } }),
+    );
+    const page = await client.listReports({ status: "open", cursor: "c1", limit: 10 });
+    expect(fetch.mock.calls[0]?.[0]).toBe("/api/moderation/reports?status=open&cursor=c1&limit=10");
+    expect(page.reports[0]).toEqual(queueItem);
+    expect(page.reports[0]).not.toHaveProperty("reporterId");
+    // An item whose status does not match the requested filter is rejected.
+    expect((await rejection(client.listReports({ status: "reviewed" }))).code).toBe("INVALID_RESPONSE");
+  });
+
+  it("reviews with PATCH {status, version} and surfaces 409 REPORT_VERSION_CONFLICT without retrying", async () => {
+    const reviewed = { report: { reportId: REPORT_ID, postId: ROOT_ID, status: "reviewed", reviewedAt: "2026-12-02T12:00:00.000Z", version: 2 } };
+    const { client, fetch } = setup(json(200, reviewed), safeError(409, "REPORT_VERSION_CONFLICT"));
+    await expect(client.reviewReport(REPORT_ID, { version: 1 })).resolves.toEqual(reviewed);
+    expect(fetch.mock.calls[0]?.[0]).toBe(`/api/moderation/reports/${REPORT_ID}`);
+    expect(fetch.mock.calls[0]?.[1].method).toBe("PATCH");
+    expect(JSON.parse(fetch.mock.calls[0]?.[1].body as string)).toEqual({ status: "reviewed", version: 1 });
+    expect(headersOf(fetch, 0)["Idempotency-Key"]).toBeUndefined();
+    const conflict = await rejection(client.reviewReport(REPORT_ID, { version: 1 }));
+    expect(conflict).toMatchObject({ status: 409, code: "REPORT_VERSION_CONFLICT" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+});

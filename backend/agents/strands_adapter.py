@@ -9,7 +9,9 @@ Requirements 8.2-8.5).
 * The system prompt is ``build_prompt``'s trusted channels plus a fixed output
   format instruction. The question (and any explicit request context) goes in
   the untrusted user turn.
-* Only the five P0 tools are exposed. Each Strands tool routes through
+* Only the five P0 tools are exposed, plus the P1 ``flag_post`` schema when the
+  handler passes it (Moderation_Enabled); its calls are authorized by the
+  orchestrator's ``FlagIntent`` grant, never by the model. Each Strands tool routes through
   ``CommunityTools.call`` with the request's shared ``ToolBudget`` and returns
   the result wrapped by ``wrap_tool_result``. Tools run sequentially.
 * The live phase ends 8.5 s after request start (derived from the budget's
@@ -379,7 +381,8 @@ class LivePlanner:
                  region_name: str | None = None,
                  max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
                  live_deadline_seconds: float = LIVE_DEADLINE_SECONDS,
-                 monotonic: Callable[[], float] = time.monotonic) -> None:
+                 monotonic: Callable[[], float] = time.monotonic,
+                 extra_tool_schemas: Sequence[Mapping[str, Any]] = ()) -> None:
         if not 1 <= max_output_tokens <= MAX_OUTPUT_TOKENS_CEILING:
             raise ValueError("max_output_tokens out of range")
         if not 0 < live_deadline_seconds <= LIVE_DEADLINE_SECONDS:
@@ -392,6 +395,11 @@ class LivePlanner:
         self._max_tokens = max_output_tokens
         self._live_seconds = live_deadline_seconds
         self._monotonic = monotonic
+        # P1 only: the guarded flag_post schema when Moderation_Enabled (design 10.6).
+        for extra in extra_tool_schemas:
+            if extra.get("name") != "flag_post":
+                raise ValueError("only flag_post may be added to the P0 tools")
+        self._extra_schemas = [dict(s) for s in extra_tool_schemas]
 
     def _live_window(self, budget: ToolBudget) -> float:
         # The budget's deadline is RETRIEVAL_DEADLINE_SECONDS after request start, so the
@@ -416,6 +424,7 @@ class LivePlanner:
 
         run_state = _LiveRun(tools, budget, started + window, self._monotonic)
         schemas = [s for s in CommunityTools.schemas() if s["name"] in P0_TOOL_NAMES]
+        schemas += [json.loads(json.dumps(s)) for s in self._extra_schemas]
         payload = build_prompt(text, tool_schemas=schemas)
         prompt = list(payload.messages[0]["content"])
         ctx_block = _context_block(ctx)

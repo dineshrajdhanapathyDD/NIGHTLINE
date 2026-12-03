@@ -8,6 +8,7 @@ import { ApiError } from "../../lib/api/errors";
 import { createLocalApiClient } from "../../lib/local/client";
 import { createMemoryStorage, loadSampleData, type SampleData } from "../../lib/local/repository";
 import { FeatureProvider } from "../../lib/state/feature";
+import { SessionProvider } from "../../lib/state/session";
 
 export const LOCAL_CONFIG: AppConfig = {
   apiBaseUrl: null,
@@ -19,9 +20,11 @@ export const LOCAL_CONFIG: AppConfig = {
 };
 
 /** The real Local_Mode client seeded from `sample-data/` (or a filtered copy). */
-export function localClient(sample?: SampleData): ApiClient {
-  return createLocalApiClient({ storage: createMemoryStorage(), sample });
+export function localClient(sample?: SampleData, options: { readonly moderationEnabled?: boolean } = {}): ApiClient {
+  return createLocalApiClient({ storage: createMemoryStorage(), sample, ...options });
 }
+
+export const MODERATION_CONFIG: AppConfig = { ...LOCAL_CONFIG, moderationEnabled: true };
 
 export function sample(): SampleData {
   return loadSampleData();
@@ -58,6 +61,22 @@ export function renderRoutes(client: ApiClient, routes: RouteObject[], path: str
   render(
     <FeatureProvider config={LOCAL_CONFIG} client={client}>
       <RouterProvider router={router} />
+    </FeatureProvider>,
+  );
+  return { router, user: userEvent.setup() };
+}
+
+/** Like `renderRoutes`, with a SessionProvider and an explicit config (P1 screens). */
+export function renderWithSession(client: ApiClient, routes: RouteObject[], path: string, config: AppConfig) {
+  const router = createMemoryRouter(
+    [...routes, { path: "*", element: <p>Other route</p> }],
+    { initialEntries: [path] },
+  );
+  render(
+    <FeatureProvider config={config} client={client}>
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
     </FeatureProvider>,
   );
   return { router, user: userEvent.setup() };

@@ -37,10 +37,10 @@ import {
 import { GetFunctionConfigurationCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { DescribeSecretCommand, SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { DescribeParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
-import { GROUP_SETTINGS, P0_ROUTES, STAGE_THROTTLE } from "../lib/backend-stack.js";
+import { GROUP_SETTINGS, STAGE_THROTTLE, expectedRoutes } from "../lib/backend-stack.js";
 import { type NightlineConfig, resourceName } from "../lib/config.js";
 import { TABLE_SCHEMA } from "../lib/data-stack.js";
-import { HANDLER_GROUPS, type HandlerGroup, LAMBDA_ARCHITECTURE, LAMBDA_RUNTIME } from "../lib/lambda-bundling.js";
+import { LAMBDA_ARCHITECTURE, LAMBDA_RUNTIME, enabledHandlerGroups } from "../lib/lambda-bundling.js";
 import {
   EXIT, type ParsedArgs, checkIdentity, optionalContext, parseArgs, reportFatal, resolveConfig,
 } from "./runbook-config.js";
@@ -124,7 +124,9 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
       `billing mode ${table?.BillingModeSummary?.BillingMode ?? "(not reported)"}`);
     record(a, "note", `encryption ${table?.SSEDescription?.SSEType ?? "AWS owned key (no SSEDescription)"}`);
     const indexes = table?.GlobalSecondaryIndexes ?? [];
-    for (const expected of [TABLE_SCHEMA.boardRoots, TABLE_SCHEMA.threadReplies]) {
+    const expectedIndexes = [TABLE_SCHEMA.boardRoots, TABLE_SCHEMA.threadReplies,
+      ...(config.moderationEnabled ? [TABLE_SCHEMA.reportsByStatus] : [])];
+    for (const expected of expectedIndexes) {
       const gsi = indexes.find((i) => i.IndexName === expected.indexName);
       const keys = (gsi?.KeySchema ?? []).map((k) => k.AttributeName).join(",");
       expect(a, gsi?.IndexStatus === "ACTIVE" && keys === `${expected.partitionKey},${expected.sortKey}`
@@ -132,9 +134,14 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
         `GSI ${expected.indexName}: ${gsi ? `${gsi.IndexStatus}, keys ${keys}, projection ${gsi.Projection?.ProjectionType}`
           : "missing"}`);
     }
-    const extra = indexes.map((i) => i.IndexName).filter((n) => n !== TABLE_SCHEMA.boardRoots.indexName
-      && n !== TABLE_SCHEMA.threadReplies.indexName);
-    if (extra.length > 0) record(a, "note", `additional GSIs: ${extra.join(", ")}`);
+    const expectedNames = new Set<string>(expectedIndexes.map((i) => i.indexName));
+    const extra = indexes.map((i) => i.IndexName ?? "").filter((n) => !expectedNames.has(n));
+    // A ReportsByStatus index while moderation is off means the deployed flag differs from this context.
+    if (!config.moderationEnabled && extra.includes(TABLE_SCHEMA.reportsByStatus.indexName)) {
+      record(a, "FAIL", `GSI ${TABLE_SCHEMA.reportsByStatus.indexName} present but moderationEnabled=false`);
+    }
+    const others = extra.filter((n) => n !== TABLE_SCHEMA.reportsByStatus.indexName);
+    if (others.length > 0) record(a, "note", `additional GSIs: ${others.join(", ")}`);
 
     const pitr = (await ddb.send(new DescribeContinuousBackupsCommand({ TableName: tableName })))
       .ContinuousBackupsDescription?.PointInTimeRecoveryDescription;
@@ -171,7 +178,7 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
   });
 
   // ------------------------------------------------------------ Lambda
-  for (const group of Object.keys(HANDLER_GROUPS) as HandlerGroup[]) {
+  for (const group of enabledHandlerGroups(config)) {
     const functionName = name(group);
     await area(`lambda ${functionName}`, async () => {
       const fn = await lambda.send(new GetFunctionConfigurationCommand({ FunctionName: functionName }));
@@ -188,6 +195,9 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
       expect(a, vars.FRONTEND_ORIGIN === config.frontendOrigin,
         `FRONTEND_ORIGIN ${vars.FRONTEND_ORIGIN === config.frontendOrigin ? "equals" : "differs from"} frontendOrigin`);
       expect(a, vars.LIVE_AI_ENABLED === String(config.liveAiEnabled), `LIVE_AI_ENABLED ${vars.LIVE_AI_ENABLED}`);
+      const moderationFlag = group === "moderation" ? "true" : "false";
+      expect(a, vars.MODERATION_ENABLED === moderationFlag,
+        `MODERATION_ENABLED ${vars.MODERATION_ENABLED} (expected ${moderationFlag})`);
       const modelSet = vars.BEDROCK_MODEL_ID !== undefined;
       expect(a, modelSet === (config.bedrock !== undefined && vars.BEDROCK_MODEL_ID === config.bedrock.modelId),
         `BEDROCK_MODEL_ID ${modelSet ? "set" : "unset"}${modelSet && config.bedrock
@@ -223,7 +233,8 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
       for (const r of page.Items ?? []) if (r.RouteKey) observed.add(r.RouteKey);
       token = page.NextToken;
     } while (token);
-    const expected = new Set(P0_ROUTES.map((r) => `${r.method} ${r.path}`));
+    // Exact route set for the configured flags: moderation routes are missing when on, unexpected when off.
+    const expected = new Set(expectedRoutes(config).map((r) => `${r.method} ${r.path}`));
     const missing = [...expected].filter((k) => !observed.has(k));
     const extra = [...observed].filter((k) => !expected.has(k));
     expect(a, missing.length === 0 && extra.length === 0, `routes ${observed.size} observed`
@@ -265,7 +276,7 @@ async function readback(config: NightlineConfig, args: ParsedArgs): Promise<void
   // ------------------------------------------------------------ log retention
   const retention = expectedRetentionDays(config);
   const logGroups = [
-    ...(Object.keys(HANDLER_GROUPS) as HandlerGroup[]).map((g) => `/aws/lambda/${name(g)}`),
+    ...enabledHandlerGroups(config).map((g) => `/aws/lambda/${name(g)}`),
     `/aws/apigateway/${name("api-access")}`,
   ];
   for (const logGroupName of logGroups) {

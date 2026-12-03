@@ -308,9 +308,9 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
 
 ### P1 gate
 
-- [ ] 20. Moderation behind Moderation_Enabled
+- [x] 20. Moderation behind Moderation_Enabled
   - Rollback: set `MODERATION_ENABLED=false`; P0 routes, roles, and data remain unchanged
-  - [~] 20.1 Implement ModerationRepository and ModerationService
+  - [x] 20.1 Implement ModerationRepository and ModerationService
     - Files: `backend/repositories/dynamo/moderation.py`, `backend/services/moderation.py`
     - Outcome: report create with post condition, 24 h dedupe, idempotency; `ReportsByStatus` queue ascending by `createdAt` and report ID; conditional review on open status and current version, else `REPORT_VERSION_CONFLICT`; post visibility unchanged
     - Validate: `python -m pytest tests/unit/test_moderation.py -q`
@@ -318,17 +318,17 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 20.2 Write property test for moderation authorization
     - **Property 10: Moderation authorization and state transitions fail closed**
     - **Validates: Requirements 6.7, 10.1, 10.5, 10.6, 10.7, 10.8, 17.4, 20.6**
-  - [~] 20.3 Implement the moderation handler and conditional CDK resources
+  - [x] 20.3 Implement the moderation handler and conditional CDK resources
     - Files: `backend/handlers/moderation.py`, `infrastructure/lib/backend-stack.ts`, `lib/data-stack.ts`
     - Outcome: 404 when disabled; moderator re-authorized on every request; 403 with no data for others; GSI3 and moderation role synthesized only when enabled
     - Validate: `python -m pytest tests/unit/test_moderation_handler.py -q`; `npx cdk synth --strict -c moderationEnabled=true`
     - _Requirements: 6.7, 10.1, 10.2, 10.6, 17.3_
-  - [~] 20.4 Implement guarded `flag_post` tool
+  - [x] 20.4 Implement guarded `flag_post` tool
     - Files: `backend/tools/flag_post.py`, `backend/agents/orchestrator.py`
     - Outcome: registered only when enabled; two-channel explicit-intent check; asks for missing reason; returns report ID and state; retrieved text cannot create intent
     - Validate: `python -m pytest tests/unit/test_flag_post.py -q`
     - _Requirements: 7.3, 7.10, 7.12, 9.6_
-  - [~] 20.5 Implement ModerationQueue UI and local reports
+  - [x] 20.5 Implement ModerationQueue UI and local reports
     - Files: `frontend/src/components/moderation/ModerationQueue.tsx`, `frontend/src/lib/local/reports.ts`
     - Outcome: distinct `User report`, `AI recommendation - human review required`, `Open`, `Reviewed` states; post content, board, handle, reason, time, root-thread link; confirmation and conflict feedback
     - Validate: `npm run test:unit:ci -- src/components/moderation`
@@ -336,9 +336,9 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 20.6 Write moderation contract and UI tests
     - _Requirements: 10.5, 10.6, 10.8, 10.9, 20.3_
 
-- [ ] 21. NIGHTLINE CODEBREAKER
+- [x] 21. NIGHTLINE CODEBREAKER
   - Rollback: set `VITE_GAME_ENABLED=false`; the game has no backend
-  - [~] 21.1 Implement game engine
+  - [x] 21.1 Implement game engine
     - Files: `frontend/src/components/game/engine.ts`
     - Outcome: Web Crypto unbiased `0000`-`9999` secret; repeated digits allowed and disclosed; 10 valid guesses; documented hint rule; invalid guesses keep attempts; secret held in memory only
     - Validate: `npm run test:unit:ci -- src/components/game/engine`
@@ -346,15 +346,15 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
   - [ ]* 21.2 Write property test for game hints and secret handling
     - **Property 14: Game scoring and secret handling preserve game invariants**
     - **Validates: Requirements 11.1, 11.2, 11.3, 11.4, 11.6**
-  - [~] 21.3 Implement GameWindow
+  - [x] 21.3 Implement GameWindow
     - Files: `frontend/src/components/game/GameWindow.tsx`
     - Outcome: keyboard and touch input; accessible guess history and hints; win, loss with reveal, restart; route back to terminal
     - Validate: `npm run test:unit:ci -- src/components/game`
     - _Requirements: 11.5, 11.6, 11.7_
 
-- [ ] 22. Verified status screen and observability
+- [x] 22. Verified status screen and observability
   - Rollback: set `VITE_STATUS_ENABLED=false`; metrics emission is additive
-  - [~] 22.1 Implement StatusPanel and backend metrics
+  - [x] 22.1 Implement StatusPanel and backend metrics
     - Files: `frontend/src/components/status/StatusPanel.tsx`, `backend/shared/metrics.py`
     - Outcome: `UNAVAILABLE` for null metrics; `BACKEND ONLINE` only after success; `LOCAL MODE - SAMPLE DATA` in Local_Mode; live, fallback, unavailable AI states; stale-data label on failed refresh; metrics for requests, errors, latency, throttles, fallback, tool outcomes without content
     - Validate: `npm run test:unit:ci -- src/components/status`; `python -m pytest tests/unit/test_metrics.py -q`
@@ -379,40 +379,40 @@ Each task lists requirements, files, outcome, and a single-run validation. Each 
     - Files: `scripts/perf/lighthouse.mjs`, `scripts/perf/load.py`; results recorded with environment; AWS runs need separate approval; unrun results labeled unrun
     - _Requirements: 18.1, 18.2, 18.4, 18.5, 18.10_
 
-- [ ] 24. Kiro steering, hooks, and specialist agent
+- [x] 24. Kiro steering, hooks, and specialist agent
   - Rollback: delete the added `.kiro` files; application code is unaffected
-  - [~] 24.1 Write steering files
+  - [x] 24.1 Write steering files
     - Files: `.kiro/steering/product.md`, `architecture.md`, `coding-standards.md`, `ui-design.md`, `security.md`
     - Validate: inspection that content is project-specific and matches the design
     - _Requirements: 21.1, 21.2_
-  - [~] 24.2 Write Kiro hooks
+  - [x] 24.2 Write Kiro hooks
     - Files: `.kiro/hooks/*.json` for frontend lint and format, typecheck, backend pytest, contract validation, and security-sensitive review
     - Outcome: single-run commands with file triggers; no deploy or destructive commands
     - Validate: inspection of each hook trigger and command
     - _Requirements: 21.3, 21.4_
-  - [~] 24.3 Write the specialist agent
+  - [x] 24.3 Write the specialist agent
     - Files: `.kiro/agents/nightline-specialist.md`
     - Validate: inspection for coverage of the Requirement 21.5 and 21.6 topics
     - _Requirements: 21.5, 21.6_
 
-- [ ] 25. Documentation and demo readiness
+- [x] 25. Documentation and demo readiness
   - Rollback: revert docs; no runtime effect
-  - [~] 25.1 Write README, example env files, LICENSE, and `.gitignore` review
+  - [x] 25.1 Write README, example env files, LICENSE, and `.gitignore` review
     - Files: `README.md`, `frontend/.env.example`, `backend/.env.example`, `LICENSE`
     - Outcome: setup, versions, permissions, Region and model verification, demo enablement without credential values, local dev, test commands, troubleshooting, teardown; placeholders only
     - Validate: inspection; `git grep` finds no secret-like values
     - _Requirements: 23.1, 23.2, 23.4, 23.6, 23.8_
-  - [~] 25.2 Write API, architecture, and sample-data docs
+  - [x] 25.2 Write API, architecture, and sample-data docs
     - Files: `docs/api.md`, `docs/architecture.md`, `sample-data/README.md`
     - Validate: inspection against design 8.2; verified versus planned behavior labeled
     - _Requirements: 23.2, 23.3_
-  - [~] 25.3 Write the three-minute demo script and operations runbook
+  - [x] 25.3 Write the three-minute demo script and operations runbook
     - Files: `docs/demo-script.md`, `docs/operations.md`
     - Outcome: P0 script with timer, honest fallback presenter notes, optional P1 extension; health checks, log lookup by request ID, failure diagnosis, rollback
     - Validate: inspection
     - _Requirements: 18.9, 23.5, 23.7_
 
-- [~] 26. Checkpoint - P1 gate before P2
+- [x] 26. Checkpoint - P1 gate before P2
   - Run all single-run backend, frontend, contract, E2E, and `cdk synth --strict` commands without AWS credentials, with and without `MODERATION_ENABLED`. Re-verify the P0 path against a Local_Mode production build. Ensure all tests pass, ask the user if questions arise. Record actual results, unrun checks, and known limitations in `docs/evidence/checkpoint-p1.md`.
 
 ### P2 gate

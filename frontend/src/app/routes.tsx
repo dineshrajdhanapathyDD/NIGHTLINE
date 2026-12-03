@@ -4,6 +4,9 @@ import { BoardList } from "../components/community/BoardList";
 import { MessageComposer } from "../components/community/MessageComposer";
 import { MessageThread } from "../components/community/MessageThread";
 import { SearchView } from "../components/community/SearchView";
+import { GameWindow } from "../components/game/GameWindow";
+import { ModerationQueue } from "../components/moderation/ModerationQueue";
+import { StatusPanel } from "../components/status/StatusPanel";
 import { SysopPanel } from "../components/sysop/SysopPanel";
 import { ConnectionScreen } from "../components/terminal/ConnectionScreen";
 import { TerminalLayout } from "../components/terminal/TerminalLayout";
@@ -58,19 +61,15 @@ export function buildRoutes(config: AppConfig): RouteObject[] {
   ];
 
   if (config.statusEnabled) {
-    routes.push(page("/status", "System Status", "Verified system status."));
+    routes.push({ path: "/status", element: <StatusPanel /> });
   }
   if (config.gameEnabled) {
-    routes.push(page("/game", "CODEBREAKER", "Single-player door game."));
+    routes.push({ path: "/game", element: <GameWindow /> });
   }
   if (config.moderationEnabled) {
-    routes.push(
-      page("/moderation", "Moderation", "Report queue."),
-      page("/moderation/reports/:reportId", "Report Review", "Review this report.", {
-        backTo: "/moderation",
-        backLabel: "Back to queue",
-      }),
-    );
+    // Review happens inline in the queue (there is no single-report GET), so
+    // `/moderation/reports/:reportId` is not registered and falls to NotFound.
+    routes.push({ path: "/moderation", element: <ModerationQueue /> });
   }
   if (config.fileLibraryEnabled) {
     routes.push(page("/library", "File Library", "Curated downloads."));

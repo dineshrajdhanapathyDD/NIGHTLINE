@@ -33,7 +33,8 @@ import type { Construct } from "constructs";
 import { type NightlineConfig, resourceName } from "./config.js";
 import { TABLE_SCHEMA } from "./data-stack.js";
 import {
-  HANDLER_GROUPS, type HandlerGroup, LAMBDA_ARCHITECTURE, LAMBDA_RUNTIME, backendCode,
+  HANDLER_GROUPS, type HandlerGroup, type HandlerGroupFlags, LAMBDA_ARCHITECTURE, LAMBDA_RUNTIME, type P0HandlerGroup,
+  backendCode, enabledHandlerGroups,
 } from "./lambda-bundling.js";
 
 export interface BackendStackProps extends StackProps {
@@ -58,10 +59,17 @@ export const GROUP_SETTINGS: Record<HandlerGroup, GroupSettings> = {
   "community-write": { timeout: Duration.seconds(10), memorySize: 512, integrationTimeout: Duration.seconds(12) },
   "sysop": { timeout: Duration.seconds(15), memorySize: 512, integrationTimeout: Duration.seconds(17) },
   "maintenance": { timeout: Duration.seconds(300), memorySize: 512 },
+  "moderation": { timeout: Duration.seconds(10), memorySize: 256, integrationTimeout: Duration.seconds(12) },
 };
 
+export interface ApiRoute {
+  readonly method: HttpMethod;
+  readonly path: string;
+  readonly group: HandlerGroup;
+}
+
 /** P0 routes (design 14.2). Maintenance has no route. */
-export const P0_ROUTES: ReadonlyArray<{ method: HttpMethod; path: string; group: HandlerGroup }> = [
+export const P0_ROUTES: ReadonlyArray<ApiRoute> = [
   { method: HttpMethod.POST, path: "/sessions", group: "session" },
   { method: HttpMethod.GET, path: "/sessions/current", group: "session" },
   { method: HttpMethod.DELETE, path: "/sessions/current", group: "session" },
@@ -76,12 +84,31 @@ export const P0_ROUTES: ReadonlyArray<{ method: HttpMethod; path: string; group:
   { method: HttpMethod.POST, path: "/sysop/chat", group: "sysop" },
 ];
 
+/** P1 moderation routes (design 4.4 AP21-AP23), synthesized only when moderationEnabled. */
+export const MODERATION_ROUTES: ReadonlyArray<ApiRoute> = [
+  { method: HttpMethod.POST, path: "/posts/{postId}/report", group: "moderation" },
+  { method: HttpMethod.GET, path: "/moderation/reports", group: "moderation" },
+  { method: HttpMethod.PATCH, path: "/moderation/reports/{reportId}", group: "moderation" },
+];
+
+/** Every route the HTTP API should have for the given flags (also used by readback). */
+export function expectedRoutes(flags: HandlerGroupFlags): ApiRoute[] {
+  return [...P0_ROUTES, ...(flags.moderationEnabled ? MODERATION_ROUTES : [])];
+}
+
+/** CORS methods: PATCH is added deliberately and only for the P1 review route. */
+export function corsMethods(flags: HandlerGroupFlags): CorsHttpMethod[] {
+  return [CorsHttpMethod.GET, CorsHttpMethod.POST, CorsHttpMethod.DELETE,
+    ...(flags.moderationEnabled ? [CorsHttpMethod.PATCH] : []), CorsHttpMethod.OPTIONS];
+}
+
 export const STAGE_THROTTLE = { rateLimit: 20, burstLimit: 40 } as const;
 
 const READ = ["GetItem", "Query", "BatchGetItem"];
 
 export class BackendStack extends Stack {
-  readonly functions: Record<HandlerGroup, LambdaFunction>;
+  /** P0 functions always exist; gated functions only when their flag is on. */
+  readonly functions: Record<P0HandlerGroup, LambdaFunction> & Partial<Record<HandlerGroup, LambdaFunction>>;
   readonly api: HttpApi;
   readonly stage: HttpStage;
 
@@ -104,6 +131,8 @@ export class BackendStack extends Stack {
     const tableArn = `arn:${Aws.PARTITION}:dynamodb:${Aws.REGION}:${Aws.ACCOUNT_ID}:table/${props.tableName}`;
     const boardRootsArn = `${tableArn}/index/${TABLE_SCHEMA.boardRoots.indexName}`;
     const threadRepliesArn = `${tableArn}/index/${TABLE_SCHEMA.threadReplies.indexName}`;
+    // P1 report queue index: granted to the moderation role only.
+    const reportsByStatusArn = `${tableArn}/index/${TABLE_SCHEMA.reportsByStatus.indexName}`;
     const ddb = (actions: string[], resources: string[]) =>
       new PolicyStatement({ actions: actions.map((a) => `dynamodb:${a}`), resources });
 
@@ -173,6 +202,12 @@ export class BackendStack extends Stack {
         Data: [ddb([...READ, "UpdateItem"], [tableArn]), ddb(["Query"], [boardRootsArn, threadRepliesArn])],
         Secrets: [readSecret(pepper), readSecret(cursorKey)],
         ...(bedrockStatements ? { Bedrock: bedrockStatements.invoke } : {}),
+        // P1 guarded flag_post (design 10.6): report create is one TransactWriteItems
+        // (ConditionCheck on POST#, Put on REPORT#, REPORT_DEDUPE#, IDEM#) plus a
+        // conditional idempotency Put for an existing report. No index access.
+        ...(config.moderationEnabled
+          ? { Moderation: [ddb(["PutItem", "ConditionCheckItem"], [tableArn])] }
+          : {}),
       },
       "maintenance": {
         // Separate seed and reconcile policies (design 14.3); no secret access.
@@ -183,10 +218,28 @@ export class BackendStack extends Stack {
         ],
         ...(bedrockStatements ? { ModelVerification: bedrockStatements.verify } : {}),
       },
+      "moderation": {
+        // Report create is one TransactWriteItems (ConditionCheck on POST#, Put on
+        // REPORT#, REPORT_DEDUPE#, IDEM#); review is a conditional UpdateItem on
+        // REPORT#; UpdateItem also covers the per-session report rate counter.
+        // GetItem/BatchGetItem read sessions, users, reports, dedupe, idempotency,
+        // and queue posts. Query only on the ReportsByStatus index.
+        Data: [
+          ddb(["GetItem", "BatchGetItem", "PutItem", "UpdateItem", "ConditionCheckItem"], [tableArn]),
+          ddb(["Query"], [reportsByStatusArn]),
+        ],
+        Secrets: [readSecret(pepper), readSecret(cursorKey)],
+      },
+    };
+    // Per-group environment overrides. Only the moderation and Sysop functions see
+    // MODERATION_ENABLED=true, and only when moderationEnabled (the moderation group exists then only).
+    const environmentOverrides: Partial<Record<HandlerGroup, Record<string, string>>> = {
+      "moderation": { MODERATION_ENABLED: "true" },
+      ...(config.moderationEnabled ? { "sysop": { MODERATION_ENABLED: "true" } } : {}),
     };
 
     const functions = {} as Record<HandlerGroup, LambdaFunction>;
-    for (const group of Object.keys(HANDLER_GROUPS) as HandlerGroup[]) {
+    for (const group of enabledHandlerGroups(config)) {
       const spec = HANDLER_GROUPS[group];
       const settings = GROUP_SETTINGS[group];
       const id = pascal(group);
@@ -221,7 +274,7 @@ export class BackendStack extends Stack {
         memorySize: settings.memorySize,
         role,
         logGroup,
-        environment,
+        environment: { ...environment, ...environmentOverrides[group] },
       });
     }
     this.functions = functions;
@@ -234,7 +287,7 @@ export class BackendStack extends Stack {
       corsPreflight: {
         allowOrigins: [config.frontendOrigin],
         allowCredentials: true,
-        allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST, CorsHttpMethod.DELETE, CorsHttpMethod.OPTIONS],
+        allowMethods: corsMethods(config),
         allowHeaders: ["content-type", "idempotency-key"],
         exposeHeaders: ["x-request-id"],
         maxAge: Duration.minutes(10),
@@ -265,10 +318,12 @@ export class BackendStack extends Stack {
     });
 
     const integrations = new Map<HandlerGroup, HttpLambdaIntegration>();
-    for (const route of P0_ROUTES) {
+    for (const route of expectedRoutes(config)) {
       let integration = integrations.get(route.group);
       if (!integration) {
-        integration = new HttpLambdaIntegration(`${pascal(route.group)}Integration`, functions[route.group], {
+        const target = functions[route.group];
+        if (!target) throw new Error(`route ${route.method} ${route.path} has no ${route.group} function`);
+        integration = new HttpLambdaIntegration(`${pascal(route.group)}Integration`, target, {
           payloadFormatVersion: PayloadFormatVersion.VERSION_2_0,
           timeout: GROUP_SETTINGS[route.group].integrationTimeout,
         });

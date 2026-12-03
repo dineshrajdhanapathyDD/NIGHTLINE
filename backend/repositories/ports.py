@@ -41,6 +41,8 @@ TERM_QUERY_MAX = 150
 BATCH_GET_MAX = 100
 MAX_SEARCH_TERMS_PER_POST = 24
 IDEMPOTENCY_TTL = timedelta(hours=24)
+REPORTS_PAGE_MAX = 50
+REPORT_DEDUPE_TTL = timedelta(hours=24)
 
 
 # --------------------------------------------------------------------------- errors
@@ -57,6 +59,12 @@ class ConditionReason(StrEnum):
     SESSION_EXISTS = "SESSION_EXISTS"
     NOT_OWNER = "NOT_OWNER"
     VERSION_MISMATCH = "VERSION_MISMATCH"
+    # P1 moderation (task 20.1)
+    POST_NOT_ACTIVE = "POST_NOT_ACTIVE"
+    REPORT_DUPLICATE = "REPORT_DUPLICATE"
+    REPORT_EXISTS = "REPORT_EXISTS"
+    REPORT_NOT_FOUND = "REPORT_NOT_FOUND"
+    REPORT_STATE_CONFLICT = "REPORT_STATE_CONFLICT"
 
 
 class ConditionFailedError(Exception):
@@ -294,6 +302,72 @@ class Checkpoint:
     version: int = 0
 
 
+class ReportStatus(StrEnum):
+    OPEN = "open"
+    REVIEWED = "reviewed"
+
+
+@dataclass(frozen=True, slots=True)
+class ReportRecord:
+    """P1 moderation report. ``reporter_id`` and ``reviewed_by`` are internal
+    user IDs; ``board_id``/``handle`` snapshot the reported post for the queue."""
+
+    report_id: str
+    post_id: str
+    board_id: Board
+    handle: str
+    reporter_id: str
+    reason: str
+    status: ReportStatus
+    created_at: str
+    reviewed_at: str | None = None
+    reviewed_by: str | None = None
+    version: int = 1
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "board_id", Board(self.board_id))
+        object.__setattr__(self, "status", ReportStatus(self.status))
+
+
+@dataclass(frozen=True, slots=True)
+class ReportSummary:
+    """A ``ReportsByStatus`` queue entry: only the index projection, so it
+    carries no reporter or reviewer identity."""
+
+    report_id: str
+    post_id: str
+    board_id: Board
+    handle: str
+    reason: str
+    status: ReportStatus
+    created_at: str
+    reviewed_at: str | None
+    version: int
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "board_id", Board(self.board_id))
+        object.__setattr__(self, "status", ReportStatus(self.status))
+
+
+@dataclass(frozen=True, slots=True)
+class ReportDedupe:
+    """Reporter/post dedupe pointer; logically absent once ``expires_at <= now``."""
+
+    reporter_id: str
+    post_id: str
+    report_id: str
+    expires_at: str
+
+    def is_expired(self, now: str) -> bool:
+        return self.expires_at <= now
+
+
+@dataclass(frozen=True, slots=True)
+class ReportPage:
+    reports: tuple[ReportSummary, ...]
+    next_position: PagePosition | None  # ``post_id`` holds the report ID
+
+
 @dataclass(frozen=True, slots=True)
 class SeedResult:
     boards_created: int = 0
@@ -446,6 +520,42 @@ class RateRepository(Protocol):
 
 
 @runtime_checkable
+class ModerationRepository(Protocol):
+    """P1 reports (AP21-AP23). Used only when Moderation_Enabled is active."""
+
+    def create_report(self, report: ReportRecord, *, idempotency: IdempotencyRecord | None,
+                      now: str, replaces_report_id: str | None = None) -> None:
+        """Atomic: post check (exists, active), report (absent), reporter/post
+        dedupe (absent, expired, or still pointing at ``replaces_report_id``)
+        expiring 24 h after ``report.created_at``, and optional idempotency.
+
+        Reasons, in precedence order: ``IDEMPOTENCY_EXISTS``, ``POST_NOT_ACTIVE``,
+        ``REPORT_DUPLICATE``, ``REPORT_EXISTS``. Nothing is written on failure.
+        """
+        ...
+
+    def get_report(self, report_id: str) -> ReportRecord | None:
+        """Strongly consistent GetItem."""
+        ...
+
+    def get_report_dedupe(self, reporter_id: str, post_id: str) -> ReportDedupe | None:
+        """Strongly consistent GetItem; the caller checks expiry."""
+        ...
+
+    def list_reports(self, status: ReportStatus, *, limit: int,
+                     after: PagePosition | None = None) -> ReportPage:
+        """One ``ReportsByStatus`` Query, ``createdAt ASC, reportId ASC``, ``1 <= limit <= 50``."""
+        ...
+
+    def review_report(self, report_id: str, *, expected_version: int, reviewed_by: str,
+                      reviewed_at: str) -> ReportRecord:
+        """Conditional ``open -> reviewed`` when the stored version matches; the
+        version is incremented. ``REPORT_NOT_FOUND`` or ``REPORT_STATE_CONFLICT``
+        otherwise, with the stored report unchanged."""
+        ...
+
+
+@runtime_checkable
 class MaintenanceRepository(Protocol):
     def seed_board(self, board: BoardRecord) -> bool:
         """Conditional put by stable ID. Returns False if it already exists."""
@@ -479,6 +589,11 @@ def new_idempotency_record(scope: IdempotencyScope, *, request_hash: str,
     expires = format_timestamp(parse_timestamp(created_at) + IDEMPOTENCY_TTL)
     return IdempotencyRecord(scope, request_hash, response_status, dict(response_body),
                              created_at, expires)
+
+
+def report_dedupe_expiry(created_at: str) -> str:
+    """The reporter/post dedupe window ends 24 hours after the report."""
+    return format_timestamp(parse_timestamp(created_at) + REPORT_DEDUPE_TTL)
 
 
 def fixed_window_start(epoch_seconds: int, window_seconds: int) -> int:

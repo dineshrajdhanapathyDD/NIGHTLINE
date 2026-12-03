@@ -25,8 +25,19 @@
    ID or another board's thread) stay 400; an unknown thread is a 400 on
    ``threadId``, because the route contract has no 404.
 
-P0 has no report or flag write path: only the five read tools exist, and this
-module calls no write service.
+P0 has no report or flag write path: only the five read tools exist. P1
+(``moderation`` passed and enabled, design 10.6): the orchestrator parses a
+``FlagIntent`` deterministically from the user question and explicit
+``threadId`` only (``tools.flag_post.extract_flag_intent``), never from
+retrieved data or model output, and wraps the tools in ``SysopTools`` so
+``flag_post`` is callable but denied without a matching grant.
+
+* No intent: the normal path; moderation questions stay advisory-only.
+* Intent without a valid reason: the answer asks for one; no tool runs.
+* Complete intent: live (when ready) may call ``flag_post`` with exactly the
+  intent's arguments; if it did not, the orchestrator calls it itself through
+  the same budgeted runner. The answer is server-composed from the report
+  result (report ID and state); it never comes from model text.
 
 Logging: one ``sysop.request`` entry with mode, outcome, fallback state, safe
 reason code, latency and citation count. Tool names, tool latency and result
@@ -46,12 +57,13 @@ from typing import Any, Callable
 from models.validation import invalid, validate_board, validate_public_id, validate_question
 from repositories.ports import StatusRepository, WorkCounters
 from shared import request_context
-from shared.clock import Clock, SystemClock
+from shared.clock import Clock, SystemClock, now_timestamp
 from shared.config import AiConfig
 from shared.errors import ErrorCode, SafeError
 from shared.logging import StructuredLogger
 from tools.budget import BudgetBound, BudgetExhausted, ToolBudget
 from tools.community_tools import _REGISTRY as TOOL_REGISTRY
+from tools.flag_post import FLAG_POST, FlagIntent, FlagPostTool, SysopTools, extract_flag_intent
 
 from .fallback import FallbackPlanner
 from .planner import AnswerPlanner, PlanContext, PlannedAnswer, ToolRunner
@@ -63,6 +75,7 @@ REQUEST_DEADLINE_SECONDS = 14.0
 REASON_LIVE_DISABLED = "LIVE_AI_DISABLED"
 REASON_LIVE_NOT_VERIFIED = "LIVE_AI_NOT_VERIFIED"
 REASON_LIVE_BUDGET = "LIVE_AI_BUDGET_EXHAUSTED"
+REASON_FLAG_SERVER = "FLAG_REQUEST_SERVER_HANDLED"  # live did not make the matching call
 
 # Errors caused by the caller's explicit context; returned as-is instead of 503.
 _CLIENT_ERRORS = frozenset({ErrorCode.VALIDATION_ERROR, ErrorCode.ROOT_POST_REQUIRED})
@@ -131,8 +144,12 @@ class SysopOrchestrator:
                  live_planner: AnswerPlanner | None = None,
                  fallback_factory: PlannerFactory | None = None,
                  clock: Clock | None = None, logger: StructuredLogger | None = None,
-                 monotonic: Callable[[], float] = time.monotonic) -> None:
+                 monotonic: Callable[[], float] = time.monotonic,
+                 moderation: Any = None, identity: Any = None) -> None:
         self._tools = tools
+        # P1 flag_post only with an enabled ModerationService (design 10.6).
+        self._moderation = moderation if moderation is not None and moderation.enabled else None
+        self._identity = identity
         self._work = work
         self._config = ai_config
         self._status = status_repo
@@ -153,7 +170,17 @@ class SysopOrchestrator:
             boardId=validate_board(board_id).value if board_id is not None else None,
             threadId=validate_public_id(thread_id, "threadId") if thread_id is not None else None)
         budget = ToolBudget(self._work, monotonic=self._monotonic)
-        tools = _ReusingTools(self._tools)
+        flag: FlagPostTool | None = None
+        runner: ToolRunner = self._tools
+        if self._moderation is not None:
+            # User channel and explicit context only; retrieved data never reaches this.
+            intent = extract_flag_intent(text, ctx.threadId)
+            flag = FlagPostTool(self._moderation, self._identity, intent, clock=self._clock,
+                                logger=self._log)
+            runner = SysopTools(self._tools, flag)
+        tools = _ReusingTools(runner)
+        if flag is not None and flag.intent is not None:
+            return self._flag_request(flag, flag.intent, text, ctx, tools, budget, started)
 
         reason = self._live_skip_reason()
         if reason is None:
@@ -183,6 +210,63 @@ class SysopOrchestrator:
         except Exception:
             raise self._unavailable(started, tools, reason, "UNHANDLED") from None
         return self._done(planned, started, tools, fallback=True, reason=reason)
+
+    # ---------------------------------------------------------------- P1 flag
+
+    def _flag_request(self, flag: FlagPostTool, intent: FlagIntent, text: str, ctx: PlanContext,
+                      tools: _ReusingTools, budget: ToolBudget, started: float) -> dict[str, Any]:
+        reason = self._live_skip_reason()
+        if not intent.complete:
+            problem = ("The reason must be 10-500 characters." if intent.reason_supplied
+                       else "A reason is required.")
+            answer = (f"{problem} To flag post {intent.post_id}, send: FLAG POST {intent.post_id} "
+                      "REASON <your reason, 10-500 characters>. Nothing was reported.")
+            return self._flag_done(answer, "fallback", reason or REASON_FLAG_SERVER, started,
+                                   "flag_reason_required")
+        mode = "fallback"
+        if reason is None:
+            assert self._live is not None
+            try:
+                self._live.plan(text, ctx, tools, budget)
+                if flag.result is not None:
+                    mode = "live"  # the model made exactly the granted call
+                else:
+                    reason = REASON_FLAG_SERVER
+            except LiveUnavailable as exc:
+                reason = exc.reason.value
+            except BudgetExhausted:
+                reason = REASON_LIVE_BUDGET
+            except Exception:
+                reason = LiveUnavailableReason.PROVIDER_ERROR.value
+        if flag.result is None:
+            try:
+                tools.call(FLAG_POST, intent.arguments(), budget)
+            except SafeError as exc:
+                if exc.code is ErrorCode.NOT_FOUND:
+                    answer = (f"No matching NIGHTLINE post was found for {intent.post_id}. "
+                              "Nothing was reported.")
+                    return self._flag_done(answer, "fallback", reason or REASON_FLAG_SERVER,
+                                           started, "flag_not_found")
+                raise self._unavailable(started, tools, reason, exc.code.value) from None
+            except Exception:
+                raise self._unavailable(started, tools, reason, "UNHANDLED") from None
+        result = flag.result
+        assert result is not None
+        state = "already reported" if result["existing"] else "created"
+        answer = (f"Report {result['reportId']} for post {result['postId']} is "
+                  f"{result['status']} ({state}). A human moderator will review it; "
+                  "no post was changed.")
+        return self._flag_done(answer, mode, reason, started,
+                               "flag_existing" if result["existing"] else "flag_created")
+
+    def _flag_done(self, answer: str, mode: str, reason: str | None, started: float,
+                   outcome: str) -> dict[str, Any]:
+        availability = ({"status": "available", "reason": None} if mode == "live"
+                        else {"status": "degraded", "reason": reason})
+        self._log.info("sysop.request", mode=mode, outcome=outcome, fallback=mode != "live",
+                       reasonCategory=reason, resultCount=0, latencyMs=self._elapsed_ms(started))
+        return {"answer": answer, "mode": mode, "citations": [],
+                "observedAt": now_timestamp(self._clock), "availability": availability}
 
     # ---------------------------------------------------------------- helpers
 

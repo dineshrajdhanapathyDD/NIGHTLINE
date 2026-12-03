@@ -2,7 +2,9 @@
 //
 // Key and index attribute names must match backend/repositories/dynamo/table.py
 // (PK/SK, GSI1PK/GSI1SK on BoardRoots, GSI2PK/GSI2SK on ThreadReplies, TTL `ttl`).
-// The P1 ReportsByStatus GSI is intentionally absent from P0; task 20.3 adds it.
+// The P1 ReportsByStatus GSI (GSI3PK/GSI3SK, backend/repositories/dynamo/moderation.py)
+// is added only when `moderationEnabled` is true; otherwise the table is the P0 table.
+// It is declared after the P0 indexes so their order in the template is unchanged.
 
 import { CfnOutput, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
 import { AttributeType, BillingMode, ProjectionType, Table, TableEncryption } from "aws-cdk-lib/aws-dynamodb";
@@ -15,11 +17,18 @@ export const TABLE_SCHEMA = {
   ttlAttribute: "ttl",
   boardRoots: { indexName: "BoardRoots", partitionKey: "GSI1PK", sortKey: "GSI1SK" },
   threadReplies: { indexName: "ThreadReplies", partitionKey: "GSI2PK", sortKey: "GSI2SK" },
+  /** P1, gated by moderationEnabled. */
+  reportsByStatus: { indexName: "ReportsByStatus", partitionKey: "GSI3PK", sortKey: "GSI3SK" },
 } as const;
 
 /** Public post fields projected into BoardRoots and ThreadReplies (design 4.2). */
 export const POST_INDEX_PROJECTION = [
   "postId", "boardId", "threadId", "userId", "handle", "title", "content", "createdAt", "updatedAt", "status",
+] as const;
+
+/** Report queue fields projected into ReportsByStatus; must match REPORTS_BY_STATUS_PROJECTION in the backend. */
+export const REPORT_INDEX_PROJECTION = [
+  "reportId", "postId", "boardId", "handle", "reason", "status", "createdAt", "reviewedAt", "version",
 ] as const;
 
 export interface DataStackProps extends StackProps {
@@ -63,6 +72,15 @@ export class DataStack extends Stack {
         sortKey: { name: index.sortKey, type: AttributeType.STRING },
         projectionType: ProjectionType.INCLUDE,
         nonKeyAttributes: [...POST_INDEX_PROJECTION],
+      });
+    }
+    if (config.moderationEnabled) {
+      this.table.addGlobalSecondaryIndex({
+        indexName: s.reportsByStatus.indexName,
+        partitionKey: { name: s.reportsByStatus.partitionKey, type: AttributeType.STRING },
+        sortKey: { name: s.reportsByStatus.sortKey, type: AttributeType.STRING },
+        projectionType: ProjectionType.INCLUDE,
+        nonKeyAttributes: [...REPORT_INDEX_PROJECTION],
       });
     }
 

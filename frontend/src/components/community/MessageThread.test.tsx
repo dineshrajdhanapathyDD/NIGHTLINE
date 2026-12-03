@@ -39,6 +39,12 @@ describe("MessageThread", () => {
     expect(screen.getByRole("link", { name: "Reply to this thread" }).getAttribute("href")).toBe(`/threads/${THREAD}/reply`);
   });
 
+  it("renders no report control when moderation is disabled", async () => {
+    renderRoutes(localClient(), routes(), `/threads/${THREAD}`);
+    await screen.findByTestId("thread-root");
+    expect(screen.queryByRole("button", { name: /Report post/ })).toBeNull();
+  });
+
   it("loads more replies with the cursor, and retries a failed page", async () => {
     const real = localClient();
     const { replies } = await real.getThread(THREAD);

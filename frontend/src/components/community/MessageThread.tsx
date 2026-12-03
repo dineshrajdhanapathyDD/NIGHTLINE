@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useParams } from "react-router";
 import type { ApiError } from "../../lib/api/errors";
 import type { Post, ThreadResponse } from "../../lib/api/schemas";
 import { useFeatures } from "../../lib/state/feature";
+import { ReportPostControl } from "../moderation/ReportPostControl";
 import { BUTTON_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
 import { Timestamp } from "./Timestamp";
 import { useLatestLoad } from "./useLatestLoad";
@@ -30,13 +31,15 @@ interface RedirectState {
   readonly fromReplyId?: string;
 }
 
-function PostBody({ post }: { readonly post: Post }) {
+function PostBody({ post, reportable }: { readonly post: Post; readonly reportable: boolean }) {
   return (
     <>
       <p className="text-text-muted">
         <span className="text-secondary">{post.handle}</span> at <Timestamp value={post.createdAt} />
       </p>
       <p className="whitespace-pre-wrap break-words">{post.content}</p>
+      {/* P1: rendered only when Moderation_Enabled is on; absent otherwise. */}
+      {reportable && <ReportPostControl post={post} />}
     </>
   );
 }
@@ -52,7 +55,8 @@ export function MessageThread({ pageSize }: MessageThreadProps) {
 }
 
 function MessageThreadView({ threadId, pageSize }: { readonly threadId: string; readonly pageSize?: number }) {
-  const { client } = useFeatures();
+  const { client, config } = useFeatures();
+  const reportable = config.moderationEnabled;
   const location = useLocation();
   const redirect = (location.state ?? {}) as RedirectState;
   const load = useCallback(
@@ -97,7 +101,7 @@ function MessageThreadView({ threadId, pageSize }: { readonly threadId: string; 
       {state.status === "ready" && (
         <>
           <article aria-label="Root post" className="border border-primary p-3" data-testid="thread-root">
-            <PostBody post={state.data.post} />
+            <PostBody post={state.data.post} reportable={reportable} />
           </article>
           <div>
             <Link to={replyTo} className={`${BUTTON_CLASS} border-primary text-primary`}>
@@ -113,7 +117,7 @@ function MessageThreadView({ threadId, pageSize }: { readonly threadId: string; 
             <ol className="flex flex-col gap-2" aria-label="Replies">
               {state.data.replies.map((reply) => (
                 <li key={reply.postId} className="border border-border p-3" data-testid="thread-reply">
-                  <PostBody post={reply} />
+                  <PostBody post={reply} reportable={reportable} />
                 </li>
               ))}
             </ol>

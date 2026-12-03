@@ -133,8 +133,62 @@ export interface SystemStatus {
   readonly ai: { readonly status: string; readonly checkedAt: string | null };
   readonly backend: { readonly status: string };
   readonly serverTime: string;
-  readonly version: string;
+  /** Public application version, or null when the deployment does not set one. */
+  readonly version: string | null;
+  /** When the server observed these values. */
+  readonly observedAt: string;
   readonly unavailable: readonly string[];
+}
+
+// P1 moderation (backend `services/moderation.py` public shapes).
+
+export const REPORT_STATUSES = ["open", "reviewed"] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+/** `POST /posts/{postId}/report` 202 body. */
+export interface CreatedReport {
+  readonly reportId: string;
+  readonly postId: string;
+  readonly reason: string;
+  readonly status: ReportStatus;
+  readonly createdAt: string;
+}
+
+export interface CreatedReportResponse {
+  readonly report: CreatedReport;
+}
+
+/** `PATCH /moderation/reports/{reportId}` 200 body. */
+export interface ReviewedReport {
+  readonly reportId: string;
+  readonly postId: string;
+  readonly status: ReportStatus;
+  readonly reviewedAt: string | null;
+  readonly version: number;
+}
+
+export interface ReviewedReportResponse {
+  readonly report: ReviewedReport;
+}
+
+/** Queue item: no reporter, reviewer, session, or storage fields. */
+export interface QueueReport {
+  readonly reportId: string;
+  readonly postId: string;
+  readonly boardId: BoardId;
+  readonly handle: string;
+  readonly reason: string;
+  readonly status: ReportStatus;
+  readonly createdAt: string;
+  readonly reviewedAt: string | null;
+  readonly version: number;
+  /** The current public post, or null when it is no longer available. */
+  readonly post: Post | null;
+}
+
+export interface ReportsResponse {
+  readonly reports: readonly QueueReport[];
+  readonly page: Page;
 }
 
 export class SchemaError extends Error {
@@ -409,7 +463,80 @@ export function parseSystemStatus(value: unknown): SystemStatus {
     },
     backend: { status: str(backend.status, "$.backend.status", 1, 50) },
     serverTime: timestamp(o.serverTime, "$.serverTime"),
-    version: str(o.version, "$.version", 1, 100),
+    version: nullable(o.version, "$.version", (v, p) => str(v, p, 1, 100)),
+    observedAt: timestamp(o.observedAt, "$.observedAt"),
     unavailable: arr(o.unavailable, "$.unavailable", shortText, 50),
   };
+}
+
+// ---------------------------------------------------------------------------
+// P1 moderation
+// ---------------------------------------------------------------------------
+
+const REPORT_VERSION_MAX = 1_000_000;
+const reason = (value: unknown, path: string): string => str(value, path, 10, 500);
+const reportStatus = (value: unknown, path: string): ReportStatus => oneOf(value, path, REPORT_STATUSES);
+
+function reportVersion(value: unknown, path: string): number {
+  const version = count(value, path);
+  if (version < 1 || version > REPORT_VERSION_MAX) throw new SchemaError(path, "expected a report version");
+  return version;
+}
+
+export function parseCreatedReportResponse(value: unknown): CreatedReportResponse {
+  const o = obj(obj(value, "$").report, "$.report");
+  return {
+    report: {
+      reportId: id(o.reportId, "$.report.reportId"),
+      postId: id(o.postId, "$.report.postId"),
+      reason: reason(o.reason, "$.report.reason"),
+      status: reportStatus(o.status, "$.report.status"),
+      createdAt: timestamp(o.createdAt, "$.report.createdAt"),
+    },
+  };
+}
+
+export function parseReviewedReportResponse(value: unknown): ReviewedReportResponse {
+  const o = obj(obj(value, "$").report, "$.report");
+  return {
+    report: {
+      reportId: id(o.reportId, "$.report.reportId"),
+      postId: id(o.postId, "$.report.postId"),
+      status: reportStatus(o.status, "$.report.status"),
+      reviewedAt: nullable(o.reviewedAt, "$.report.reviewedAt", timestamp),
+      version: reportVersion(o.version, "$.report.version"),
+    },
+  };
+}
+
+function parseQueueReport(value: unknown, path: string): QueueReport {
+  const o = obj(value, path);
+  const item: QueueReport = {
+    reportId: id(o.reportId, `${path}.reportId`),
+    postId: id(o.postId, `${path}.postId`),
+    boardId: boardId(o.boardId, `${path}.boardId`),
+    handle: handle(o.handle, `${path}.handle`),
+    reason: reason(o.reason, `${path}.reason`),
+    status: reportStatus(o.status, `${path}.status`),
+    createdAt: timestamp(o.createdAt, `${path}.createdAt`),
+    reviewedAt: nullable(o.reviewedAt, `${path}.reviewedAt`, timestamp),
+    version: reportVersion(o.version, `${path}.version`),
+    post: nullable(o.post, `${path}.post`, parsePost),
+  };
+  if (item.post !== null && item.post.postId !== item.postId) {
+    throw new SchemaError(`${path}.post.postId`, "expected the reported post");
+  }
+  return item;
+}
+
+/** `expectedStatus`, when supplied, must match every returned report. */
+export function parseReportsResponse(value: unknown, expectedStatus?: ReportStatus): ReportsResponse {
+  const o = obj(value, "$");
+  const reports = arr(o.reports, "$.reports", parseQueueReport, 50);
+  reports.forEach((report, index) => {
+    if (expectedStatus !== undefined && report.status !== expectedStatus) {
+      throw new SchemaError(`$.reports[${index}].status`, "expected the requested status");
+    }
+  });
+  return { reports, page: parsePage(o.page, "$.page") };
 }

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "nightline-frontend-lint-on-save",
+      "description": "Runs ESLint once (report only, no --fix) on the saved frontend TypeScript file. The repo has no Prettier or other formatter, so no format step runs.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])frontend[\\\\/](src|e2e)[\\\\/].*\\.tsx?$",
+      "timeout": 120,
+      "action": {
+        "type": "command",
+        "command": "npm --loglevel=warn --no-update-notifier --prefix frontend exec --no eslint \"{{filePath}}\""
+      }
+    }
+  ]
+}

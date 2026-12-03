@@ -40,6 +40,7 @@ from services.rate_limit import RateLimiter, RateOperation
 from shared import request_context
 from shared.errors import ErrorCode, SafeError, to_safe_error
 from shared.logging import StructuredLogger
+from shared.metrics import UNMATCHED_ROUTE, MetricsEmitter, default_emitter
 
 MAX_BODY_BYTES = 32 * 1024
 # A base64 body longer than this cannot decode to MAX_BODY_BYTES or fewer.
@@ -231,6 +232,7 @@ class Pipeline:
         rate_limiter: RateLimiter | None = None,
         logger: StructuredLogger | None = None,
         cross_site_cookies: bool = False,
+        metrics: MetricsEmitter | None = None,
     ) -> None:
         if not isinstance(frontend_origin, str) or not frontend_origin or "*" in frontend_origin:
             raise ValueError("an exact frontend origin is required")
@@ -247,6 +249,7 @@ class Pipeline:
         self._identity = identity
         self._limiter = rate_limiter
         self._log = logger or StructuredLogger()
+        self._metrics = metrics if metrics is not None else default_emitter()
         self.cross_site_cookies = cross_site_cookies
 
     def session_cookie(self, issued: IssuedSession) -> str:
@@ -279,6 +282,14 @@ class Pipeline:
                 outcome="success" if status < 400 else "error",
                 error_code=error_code,
                 method=method,
+            )
+            # One EMF request metric. Only an allowlisted route template is used
+            # as the dimension; anything unmatched collapses to one value.
+            route_key = event.get("routeKey")
+            self._metrics.request(
+                route=route_key if isinstance(route_key, str) and route_key in self._routes else UNMATCHED_ROUTE,
+                status_code=status,
+                latency_ms=ctx.elapsed_ms(),
             )
             return response
         finally:

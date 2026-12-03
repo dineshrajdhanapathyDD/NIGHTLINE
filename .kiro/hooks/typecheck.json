@@ -1,0 +1,27 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "nightline-frontend-typecheck-on-save",
+      "description": "Runs tsc --noEmit for the frontend project once when a frontend TypeScript file is saved.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])frontend[\\\\/](src|e2e)[\\\\/].*\\.tsx?$",
+      "timeout": 180,
+      "action": {
+        "type": "command",
+        "command": "npm --loglevel=warn --no-update-notifier --prefix frontend run typecheck"
+      }
+    },
+    {
+      "name": "nightline-infrastructure-typecheck-on-save",
+      "description": "Runs tsc --noEmit for the CDK project once when an infrastructure TypeScript file is saved. Uses typecheck, not build, so nothing is emitted to dist/. No synth, diff, or deploy.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|[\\\\/])infrastructure[\\\\/](bin|lib|test|scripts)[\\\\/].*\\.ts$",
+      "timeout": 180,
+      "action": {
+        "type": "command",
+        "command": "npm --loglevel=warn --no-update-notifier --prefix infrastructure run typecheck"
+      }
+    }
+  ]
+}

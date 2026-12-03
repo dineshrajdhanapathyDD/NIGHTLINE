@@ -33,7 +33,8 @@ const CORE_DEPS = ["boto3", "botocore", "jmespath", "python-dateutil", "s3transf
 const DEV_ONLY = new Set(["pytest", "hypothesis", "iniconfig", "pluggy", "pygments", "sortedcontainers"]);
 
 const ASSETS = {
-  core: { deps: "core", groups: ["session", "community_read", "community_write"], sampleData: false },
+  // `moderation` is P1; its entry module is always built, but CDK only deploys it when moderationEnabled=true.
+  core: { deps: "core", groups: ["session", "community_read", "community_write", "moderation"], sampleData: false },
   sysop: { deps: "all-runtime", groups: ["sysop"], sampleData: false },
   maintenance: { deps: "core", groups: ["maintenance"], sampleData: true },
 };

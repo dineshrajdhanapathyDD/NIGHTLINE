@@ -41,7 +41,10 @@ export function browserStorage(): LocalStorageLike {
 export function createClientForConfig(config: AppConfig): { client: ApiClient; mode: ClientMode } {
   const api = createApiClientFromConfig(config);
   if (api !== null) return { client: api, mode: "api" };
-  return { client: createLocalApiClient({ storage: browserStorage() }), mode: "local" };
+  return {
+    client: createLocalApiClient({ storage: browserStorage(), moderationEnabled: config.moderationEnabled }),
+    mode: "local",
+  };
 }
 
 export interface FeatureProviderProps {
