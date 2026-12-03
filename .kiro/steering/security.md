@@ -66,4 +66,4 @@ Apply these on every change. Security, authorization, data integrity, and honest
 ## Dependencies
 
 - Everything is pinned: `backend/requirements.lock` (hashes), `frontend/package-lock.json`, `infrastructure/package-lock.json`. Use `npm ci` and the uv command in `coding-standards.md`.
-- Before deployment run `npm audit --omit=dev` (frontend, infrastructure) and `pip-audit -r requirements.lock` (backend). `pip-audit` is not in the lock; run it with a separate tool install. These audits have not been run yet. Fix or document acceptance of any high-severity finding.
+- Before deployment run `npm audit --omit=dev` (frontend, infrastructure) and `pip-audit -r requirements.lock` (backend). `pip-audit` is not in the lock; run it with a separate tool install. All three were run on 2026-12-03 with no known vulnerabilities (`docs/evidence/dependency-audit.md`); rerun after any lock change. Fix or document acceptance of any high-severity finding.

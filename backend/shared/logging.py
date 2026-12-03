@@ -39,6 +39,8 @@ ALLOWED_FIELDS = frozenset({
     "truncated",
     "deniedToolCalls",
     "coldStart",
+    # Exception class name only (for example "MaxTokensReachedException"), never its message.
+    "errorClass",
 })
 
 

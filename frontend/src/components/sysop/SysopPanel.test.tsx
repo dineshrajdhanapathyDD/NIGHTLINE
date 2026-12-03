@@ -190,6 +190,8 @@ describe("Sysop helpers", () => {
     expect(citationHref({ boardId: "CLOUD_LAB", label: "Cloud Lab board" })).toBe("/boards/CLOUD_LAB");
     expect(citationHref({ boardId: "CLOUD_LAB", threadId: ROOT, postId: ROOT, label: "x" })).toBe(`/threads/${ROOT}`);
     expect(describeAvailability({ status: "degraded", reason: "LIVE_AI_TIMEOUT" })).toBe("The live AI did not respond in time.");
+    expect(describeAvailability({ status: "degraded", reason: "LIVE_AI_OUTPUT_LIMIT" }))
+      .toBe("The live AI answer was cut off at its length limit.");
     expect(describeAvailability({ status: "degraded", reason: "NEW_CODE" })).toContain("Reason: NEW_CODE");
     expect(splitAdvisory("plain")).toEqual({ advisory: false, text: "plain" });
   });

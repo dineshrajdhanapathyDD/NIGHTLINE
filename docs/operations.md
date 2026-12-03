@@ -69,7 +69,7 @@ Retention is 30 days (90 in prod), set in `infrastructure/lib/backend-stack.ts`.
 
 `StructuredLogger` (`backend/shared/logging.py`) writes one JSON line per entry. Every entry has `timestamp`, `level` (`DEBUG`, `INFO`, `WARNING`, `ERROR`), `event`, and `requestId`, plus `route` when the request has a route key. Any other field must be in `ALLOWED_FIELDS`:
 
-`route`, `method`, `statusCode`, `latencyMs`, `outcome`, `errorCode`, `reasonCategory`, `toolName`, `toolLatencyMs`, `resultCount`, `fallback`, `mode`, `bounded`, `truncated`, `deniedToolCalls`, `coldStart`.
+`route`, `method`, `statusCode`, `latencyMs`, `outcome`, `errorCode`, `reasonCategory`, `toolName`, `toolLatencyMs`, `resultCount`, `fallback`, `mode`, `bounded`, `truncated`, `deniedToolCalls`, `coldStart`, `errorClass` (exception class name only, never its message).
 
 There are no bodies, questions, prompts, model output, post content, cookies, headers, or handles in the logs. Do not add them while debugging.
 
@@ -85,7 +85,7 @@ Events emitted by the code:
 | `session.create.failed`, `session.resolve.failed` | identity service, pepper secret unreadable | `reasonCategory=pepper_unavailable` |
 | `session.demo.denied` | identity service | `reasonCategory` (for example `mode_disabled`, `credential_not_configured`, `credential_missing`) |
 | `sysop.request` | orchestrator, once per Sysop request | `mode`, `outcome` (`ok`, `invalid_context`, `unavailable`, P1 `flag_*`), `fallback`, `reasonCategory` (section 4.4), `errorCode`, `resultCount`, `latencyMs` |
-| `sysop_live` | live adapter | `outcome` (`ok` / `unavailable`), `reasonCategory`, `latencyMs`, `resultCount` |
+| `sysop_live` | live adapter | `outcome` (`ok` / `unavailable`), `reasonCategory`, `latencyMs`, `resultCount`, `errorClass` (on unexpected live exceptions) |
 | `sysop.tool` | each Sysop tool call | `toolName`, `toolLatencyMs`, `resultCount`, `outcome`, `bounded` |
 | `model_verification` | verification job (manual run only) | `mode` (`live` / `fallback`), `outcome`, `reasonCategory` |
 | `maintenance.rejected`, `maintenance.seed.completed`, `maintenance.reconcile.*` | maintenance | `outcome`, `reasonCategory`, `resultCount` |
@@ -202,7 +202,8 @@ A fallback answer is a success (200) with `mode: "fallback"` and `availability: 
 | `LIVE_AI_NOT_CONFIGURED` | The live adapter ran but found no model ID. Should not happen when `LIVE_AI_NOT_VERIFIED` checks pass; indicates a configuration mismatch between functions. | Compare `BEDROCK_MODEL_ID` and `LIVE_AI_ENABLED` across functions with `npm run readback`. |
 | `LIVE_AI_SDK_UNAVAILABLE` | The Strands SDK could not be imported in the Sysop function. | Rebuild the Sysop asset (`npm run build:lambda`) and redeploy with approval. |
 | `LIVE_AI_TIMEOUT` | The model did not answer inside the live window (8.5 s). | Occasional: expected. Frequent: check Bedrock latency and quotas for the model and Region. |
-| `LIVE_AI_PROVIDER_ERROR` | Bedrock returned an error (access denied, throttling, validation), or any other unexpected live failure. | Check `sysop_live` entries, Bedrock model access, `bedrock:InvokeModel` on the Sysop role, and Bedrock service quotas. |
+| `LIVE_AI_PROVIDER_ERROR` | Bedrock returned an error (access denied, throttling, validation), or any other unexpected live failure. | Check `sysop_live` entries (`errorClass` names the exception class), Bedrock model access, `bedrock:InvokeModel` on the Sysop role, and Bedrock service quotas. |
+| `LIVE_AI_OUTPUT_LIMIT` | A model call stopped at the output-token cap (Strands `MaxTokensReachedException`, default cap 800 tokens per call). | Occasional: expected. Frequent: check Bedrock `OutputTokenCount`; the cap can be raised up to 1,000 in `backend/agents/strands_adapter.py`. |
 | `LIVE_AI_INVALID_OUTPUT` | The model's answer failed validation (format or size). | Occasional: expected; the fallback answered. Frequent: review the prompt and model choice. |
 | `LIVE_AI_INVALID_CITATIONS` | The model cited posts it did not retrieve in this request; the answer was discarded. | Same as above. This is the grounding check working. |
 | `LIVE_AI_BUDGET_EXHAUSTED` | The per-request tool budget ran out during live planning (6 tool calls, 100 posts, 24,000 characters, 20 queries, or the 12.5 s retrieval deadline). | Occasional: expected. |

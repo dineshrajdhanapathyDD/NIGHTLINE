@@ -4,10 +4,13 @@ NIGHTLINE is a browser resurrection of a dial-up Bulletin Board System (BBS), bu
 
 NIGHTLINE is not a generic forum with green text and not a general chatbot. It has no likes, karma, ranking, feeds, avatars, or direct messages, and the Sysop does not answer from outside community data. When nothing matches, it says "No matching NIGHTLINE information was found".
 
-> **Deployment status: nothing has been deployed to AWS, and no live Bedrock call has been made.** The CDK app is verified by `cdk synth --strict` with placeholder context only. All verified behavior below comes from local runs without AWS credentials.
+> **Deployment status: deployed to AWS us-east-1 (`dev`) on 2026-12-03.** Live URL: **https://main.d27nhzl56ov4vd.amplifyapp.com**. A real-browser walk of the deployed site passed. **Live AI was observed working on the deployment on 2026-12-03** (`amazon.nova-lite-v1:0`, us-east-1: a `LIVE AI` answer with 5 citations); the deterministic fallback remains the safety net for any live failure. Evidence: [`docs/evidence/deployment-live.md`](docs/evidence/deployment-live.md).
+
+Demo video: TODO (YouTube link to be added).
 
 ## Contents
 
+- [Try it live](#try-it-live)
 - [Feature status](#feature-status)
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
@@ -22,47 +25,66 @@ NIGHTLINE is not a generic forum with green text and not a general chatbot. It h
 - [Cost](#cost)
 - [Troubleshooting](#troubleshooting)
 - [How Kiro was used](#how-kiro-was-used)
+- [Third-party notices](#third-party-notices)
 - [License](#license)
+
+## Try it live
+
+No account or credentials are needed.
+
+1. Open https://main.d27nhzl56ov4vd.amplifyapp.com. The connection screen shows `BBS ONLINE` (no `LOCAL MODE` badge, because this is the real backend).
+2. Press **Enter BBS** and enter any guest handle: 3-20 characters, letters, digits, `_` or `-`, starting with a letter or digit. Pick one nobody else is using.
+3. Open **Tech Talk**, read a thread, start a discussion, and reply. Posts are stored in DynamoDB and are visible to everyone.
+4. Open **Sysop** and ask "What is everyone discussing today?". Each answer carries a mode badge (`LIVE AI` or `FALLBACK`) and links to the cited threads.
+5. **Status**, **Game** (CODEBREAKER), and **Library** are enabled in this deployment. **Log out** ends the session.
+
+Guest sessions always have the `guest` role. Moderation review and demo accounts are turned off in this deployment.
+
+To repeat the automated walk from `frontend/` (it writes one post and one reply marked `Smoke test <timestamp>`):
+
+```powershell
+$env:NIGHTLINE_LIVE_URL = "https://main.d27nhzl56ov4vd.amplifyapp.com"
+npx playwright test -c playwright.live.config.ts --reporter=list
+```
 
 ## Feature status
 
-Evidence lives in `docs/evidence/`. The P0 checkpoint ([`docs/evidence/checkpoint-p0.md`](docs/evidence/checkpoint-p0.md), run 2026-12-03) is the only end-to-end verification so far. It reflects the code at that date; later P1 changes have not been re-checked by a checkpoint.
+Evidence lives in `docs/evidence/`: local checkpoints ([`checkpoint-p0.md`](docs/evidence/checkpoint-p0.md), [`checkpoint-p1.md`](docs/evidence/checkpoint-p1.md), [`final-report.md`](docs/evidence/final-report.md)), the [dependency audit](docs/evidence/dependency-audit.md), and the [live deployment check](docs/evidence/deployment-live.md). "Verified live" below means observed on the deployed dev site on 2026-12-03.
 
-### P0: verified locally (always on)
+### P0 (always on)
 
-Verified in [`docs/evidence/checkpoint-p0.md`](docs/evidence/checkpoint-p0.md): every backend, frontend, and infrastructure command passed, and a 12-step Playwright walk of a Local_Mode production build passed.
+Verified locally by every checkpoint, and verified live by the browser walk in `deployment-live.md`:
 
-- Connection screen with `BBS ONLINE` and a `LOCAL MODE` badge in Local_Mode.
-- Guest sessions (handle only, role always `guest`).
+- Connection screen with `BBS ONLINE` (and a `LOCAL MODE` badge only in Local_Mode).
+- Server-side guest sessions (handle only, role always `guest`, `__Host-` cookie); logout ends the session (401 afterwards).
 - Five boards: `TECH_TALK`, `CLOUD_LAB`, `AI_FRONTIER`, `RETRO_CORNER`, `COMMUNITY`.
-- Threads (one root post plus flat replies), publishing root posts and replies.
-- Bounded keyword search with partial and truncated notices.
-- Grounded Sysop with citations. Local_Mode answers are labeled `FALLBACK` and `LOCAL MODE - SAMPLE DATA`.
+- Threads (one root post plus flat replies); root posts and replies persist in DynamoDB across a full page reload.
+- Grounded Sysop with validated citations that open real threads. On 2026-12-03 the deployment returned a `LIVE AI` answer (`amazon.nova-lite-v1:0`, 5 citations, cited thread opened); earlier requests that day fell back to `FALLBACK`, which stays the safety net. See [Bedrock model configuration](#bedrock-model-configuration).
 - Terminal commands (`HELP`, `BOARDS`, `READ`, `POST`, `SEARCH`, `SYSOP`, `PROFILE`, `STATUS`, `GAME`, `LOGOUT`, `CLEAR`) with visible controls.
-- CDK synth of the data, backend, and frontend stacks (placeholder context, no AWS calls).
+- CDK stacks deployed to us-east-1 `dev`.
 
-Not verified by the P0 checkpoint: DynamoDB integration tests, any live Bedrock call or model verification, `cdk diff`/deploy/read-back/seed/teardown, and the P0 walk against a deployed backend. See the "Not run" section of the evidence file.
+Verified locally only: bounded keyword search (not exercised in the live walk), and demo access (off in the deployment).
 
-Server-side guest sessions, demo access, and the live Strands/Bedrock adapter are implemented and covered by backend unit tests (part of the 491 passing tests in the evidence), but they have not run against AWS.
+### P1 (behind flags)
 
-### P1: implemented behind flags, not yet verified by a checkpoint
+| Feature | Backend flag | Frontend flag | CDK context | State |
+|---|---|---|---|---|
+| Verified status screen (`/status`) | `STATUS_ENABLED` | `VITE_STATUS_ENABLED` | `statusEnabled` | On in the deployment. Verified live: 5 boards, real thread and message counts, AI `LIVE` (from the stored verification record), backend online, version `UNAVAILABLE`. |
+| NIGHTLINE CODEBREAKER door game (`/game`) | `GAME_ENABLED` | `VITE_GAME_ENABLED` | `gameEnabled` | On in the deployment. Verified live (loads with 10 attempts); full game E2E in Local_Mode. |
+| Human reports, moderator queue and review, Sysop `flag_post` tool | `MODERATION_ENABLED` | `VITE_MODERATION_ENABLED` | `moderationEnabled` | **Off in the deployment**, because no moderator session can be created there (demo access is off). Report creation is verified locally; the moderator queue and review have component and handler tests only. |
 
-These are marked complete in `.kiro/specs/nightline/tasks.md`, default to off, and have not been recorded in an evidence file. The P1 checkpoint (task 26) has not run. Treat them as unverified.
-
-| Feature | Backend flag | Frontend flag | Notes |
-|---|---|---|---|
-| Human reports, moderator queue and review, Sysop `flag_post` tool | `MODERATION_ENABLED` | `VITE_MODERATION_ENABLED` | CDK switch: `-c moderationEnabled=true`. Review needs a `moderator` session. Local_Mode has no moderator session, so the queue answers 403 there. |
-| Verified status screen (`/status`) | `STATUS_ENABLED` | `VITE_STATUS_ENABLED` | Unverifiable metrics show `UNAVAILABLE`. |
-| NIGHTLINE CODEBREAKER door game (`/game`) | `GAME_ENABLED` | `VITE_GAME_ENABLED` | Frontend only. |
-
-The deployed stacks currently set `STATUS_ENABLED`, `GAME_ENABLED`, and the matching Amplify `VITE_*` build variables to `false` with no context switch, so turning those on in AWS needs a reviewed CDK change.
-
-### P2: not built
+### P2 (optional, behind flags)
 
 | Feature | Flags | State |
 |---|---|---|
-| MCP adapter | `MCP_ENABLED` | Not implemented. The flag is parsed but nothing uses it. |
-| Curated file library | `FILE_LIBRARY_ENABLED`, `VITE_FILE_LIBRARY_ENABLED` | Not implemented. The `/library` route is a placeholder page; keep the flag off. |
+| Curated file library (`/library`) | `FILE_LIBRARY_ENABLED`, `VITE_FILE_LIBRARY_ENABLED`, CDK `fileLibraryEnabled` | On in the deployment. Verified live: 5 files shown `AVAILABLE` after their size and SHA-256 checks, and since the fix deploy of 2026-12-03 the download headers are served (`Content-Type: text/plain; charset=utf-8`, `Content-Disposition: attachment`, `nosniff`); see `deployment-live.md`. |
+| MCP adapter (`backend/mcp/server.py`) | `MCP_ENABLED` | Built and unit-tested (`tests/unit/test_mcp.py`); refuses to start unless `MCP_ENABLED=true`. Local stdio only, not deployed, never connected to a real MCP client. |
+
+### Known gaps on the deployment
+
+- One live AI answer has been observed (after the fix deploy); the live success rate has not been measured, and which change fixed it is not established. The three requests before the fix fell back (`LIVE_AI_TIMEOUT` cold, `LIVE_AI_PROVIDER_ERROR` warm) and the fallback answered with real posts.
+- Fixed on 2026-12-03: the Amplify custom headers (CSP, HSTS, `X-Frame-Options`, `Referrer-Policy`, `nosniff`, `Permissions-Policy`, library download headers) were not served until the rules were rewritten in the non-monorepo format; they are now served on `/` and the library file. The API's own `no-store`, `nosniff`, and `X-Request-Id` headers were served throughout.
+- Remaining items from `final-report.md` still apply (for example `dynamodb:LeadingKeys` conditions, stale search-entry cleanup, no contract/a11y/performance suites).
 
 ## Architecture
 
@@ -109,17 +131,19 @@ Key points (details in `.kiro/steering/architecture.md` and `.kiro/specs/nightli
 │   ├── agents/              orchestrator, planner, strands_adapter, fallback, prompts, citations
 │   ├── tools/               community_tools.py, budget.py, flag_post.py (P1)
 │   ├── shared/              errors, config, clock, ids, cursors, logging, metrics, secrets, request_context
+│   ├── mcp/                 optional MCP stdio adapter (P2, MCP_ENABLED; not deployed)
 │   ├── tests/unit/          pytest + Hypothesis
 │   ├── requirements.in      direct pins
 │   └── requirements.lock    hash-locked (generated with uv)
 ├── frontend/                React 19 + Vite + Tailwind terminal client
 │   ├── src/app/             App, routes, config.ts (VITE_* parsing), command router
-│   ├── src/components/      terminal/, community/, sysop/ (P0); moderation/, status/, game/ (P1, flagged)
+│   ├── src/components/      terminal/, community/, sysop/ (P0); moderation/, status/, game/ (P1),
+│   │                        library/ (P2), all flagged
 │   ├── src/lib/             api/ (HTTP client), commands/, local/ (Local_Mode), state/
-│   └── e2e/                 Playwright (p0-local.spec.ts)
+│   └── e2e/                 Playwright: p0/p1/p2-local (Local_Mode), live-smoke (deployed site)
 ├── infrastructure/          AWS CDK (TypeScript): data, backend, frontend stacks; scripts/ preflight,
 │                            readback, build-lambda-assets; test/
-├── sample-data/             boards.json, discussions.json (shared by backend seed and Local_Mode)
+├── sample-data/             boards.json, discussions.json (shared by backend seed and Local_Mode), library/
 ├── docs/                    deployment.md runbook, evidence/ checkpoint records
 ├── .kiro/                   specs/nightline, steering/, hooks/, agents/
 ├── README.md
@@ -185,22 +209,23 @@ What needs AWS: real shared persistence in DynamoDB, server sessions and cookies
 
 ## Tests
 
-All commands run without AWS credentials. Commands from `.kiro/steering/coding-standards.md`; P0 results in [`docs/evidence/checkpoint-p0.md`](docs/evidence/checkpoint-p0.md).
+All commands run without AWS credentials. Commands from `.kiro/steering/coding-standards.md`; latest results in [`docs/evidence/final-report.md`](docs/evidence/final-report.md).
 
 | Package (working dir) | Command | Last recorded result |
 |---|---|---|
-| `backend/` | `.\.venv\Scripts\python.exe -m pytest -q` | Pass, 491 tests (P0 checkpoint) |
+| `backend/` | `.\.venv\Scripts\python.exe -m pytest -q` | Pass, 600 tests |
 | `frontend/` | `npm run lint` | Pass |
 | | `npm run typecheck` | Pass |
-| | `npm run test:unit:ci` | Pass, 261 tests in 25 files |
+| | `npm run test:unit:ci` | Pass, 371 tests in 33 files |
 | | `npm run build` | Pass |
-| | `npm run test:e2e -- e2e/p0-local.spec.ts` (no `VITE_*` set) | Pass, 1 test (12 steps) |
+| | `npm run test:e2e -- e2e/p0-local.spec.ts` (no `VITE_*` set) | Pass, 1 test (12 steps); p1/p2 walks pass with their flags on |
+| | `npx playwright test -c playwright.live.config.ts` with `NIGHTLINE_LIVE_URL` set (deployed site, no web server) | Pass, 1 test (12 steps), 2026-12-03, see `deployment-live.md` |
 | `infrastructure/` | `npm run build` | Pass |
-| | `npm run test:unit:ci` | Pass, 38 tests in 3 files |
+| | `npm run test:unit:ci` | Pass, 57 tests in 5 files |
 | | `npm run build:lambda` (needs PyPI network access) | Pass |
 | | `npx cdk synth --strict -c targetAccount=111111111111 -c targetRegion=us-east-1 -c env=dev -c frontendOrigin=https://example.com` | Pass (placeholder context, synth only) |
 
-These results are from 2026-12-03 and predate later P1 changes; rerun them before relying on them. Set `HYPOTHESIS_PROFILE=dev` for a faster local backend run. Dependency audits (`npm audit --omit=dev`, `pip-audit -r requirements.lock`) have not been run yet.
+These results are from 2026-12-03; rerun them before relying on them. Set `HYPOTHESIS_PROFILE=dev` for a faster local backend run. Dependency audits (`npm audit --omit=dev` in `frontend/` and `infrastructure/`, `pip-audit -r requirements.lock` in `backend/`) ran on 2026-12-03 with no known vulnerabilities ([`docs/evidence/dependency-audit.md`](docs/evidence/dependency-audit.md)).
 
 ## Configuration and feature flags
 
@@ -209,12 +234,12 @@ Every feature flag defaults to `false`. With every flag off, P0 works unchanged.
 | Feature | Priority | Backend env | Frontend env | CDK context |
 |---|---|---|---|---|
 | Moderation (reports, queue, review, `flag_post`) | P1 | `MODERATION_ENABLED` | `VITE_MODERATION_ENABLED` | `moderationEnabled` |
-| Status screen | P1 | `STATUS_ENABLED` | `VITE_STATUS_ENABLED` | none (stack sets `false`) |
-| CODEBREAKER game | P1 | `GAME_ENABLED` | `VITE_GAME_ENABLED` | none (stack sets `false`) |
-| File library | P2, not built | `FILE_LIBRARY_ENABLED` | `VITE_FILE_LIBRARY_ENABLED` | none |
-| MCP adapter | P2, not built | `MCP_ENABLED` | - | none |
+| Status screen | P1 | `STATUS_ENABLED` | `VITE_STATUS_ENABLED` | `statusEnabled` |
+| CODEBREAKER game | P1 | `GAME_ENABLED` | `VITE_GAME_ENABLED` | `gameEnabled` |
+| File library | P2 | `FILE_LIBRARY_ENABLED` | `VITE_FILE_LIBRARY_ENABLED` | `fileLibraryEnabled` |
+| MCP adapter | P2 (local stdio only) | `MCP_ENABLED` | - | none (not deployed) |
 | Live AI | P0 option | `LIVE_AI_ENABLED` | - | `liveAiEnabled` |
-| Demo access | P0 option | `DEMO_AUTH_ENABLED` + mode switches | - | none (stack sets `false`) |
+| Demo access | P0 option | `DEMO_AUTH_ENABLED` + mode switches | `VITE_DEMO_ENABLED` | `demoAuthEnabled` + `demoNonPrivilegedEnabled` / `demoPrivilegedEnabled`, allowlist, role map, credential parameter |
 
 Other variables:
 
@@ -237,11 +262,10 @@ Demo access requires all of the following server-side settings:
 If any of this configuration is missing or invalid, demo access stays disabled. Current limits:
 
 - One session per demo handle.
-- The backend stack sets `DEMO_AUTH_ENABLED`, `DEMO_NON_PRIVILEGED_ENABLED`, and `DEMO_PRIVILEGED_ENABLED` to `false` and has no context for the allowlist, role map, or credential parameter.
-- The frontend demo entry form (masked, non-persisted credential field) is not shown in any build because there is no public demo flag yet.
+- In CDK, demo access is off unless `-c demoAuthEnabled=true` is given together with a mode switch, `demoHandleAllowlist`, `demoHandleRoleMap`, and (for `moderator`) `demoCredentialParameter`. Only then does the frontend build get `VITE_DEMO_ENABLED=true`, which shows the demo entry form (masked, non-persisted credential field).
 - Local_Mode always refuses demo access.
 
-So enabling demo access in AWS needs a reviewed CDK and frontend change, plus an operator-created secret. That has not been done.
+**Demo access is off in the dev deployment**, so no `member` or `moderator` session can be created there. That is also why moderation is off: the queue would be unreachable. Turning it on needs an operator-created secret, a reviewed `cdk diff`, and approval.
 
 ## Bedrock model configuration
 
@@ -253,11 +277,15 @@ This project does not choose or name a default model. Live AI is used only when 
 
 Otherwise the Sysop answers with the deterministic fallback, labeled `mode: fallback`. Do not substitute a similarly named model if the exact identifier is unavailable.
 
-The verification procedure is in [`docs/deployment.md` section 10](docs/deployment.md#10-bedrock-model-verification-live-ai-only): confirm the identifier with `aws bedrock get-foundation-model` or `get-inference-profile`, price it, deploy with `-c liveAiEnabled=true -c bedrockModelId=<exact id>` (profiles also need `bedrockProfileRegions`), then run the verification job. The job (`backend/services/model_verification.py`) is not wired to any Lambda yet, so it runs manually from an operator workstation, with approval, and must be rerun at least weekly. It has never been run.
+The verification procedure is in [`docs/deployment.md` section 10](docs/deployment.md#10-bedrock-model-verification-live-ai-only): confirm the identifier with `aws bedrock get-foundation-model` or `get-inference-profile`, price it, deploy with `-c liveAiEnabled=true -c bedrockModelId=<exact id>` (profiles also need `bedrockProfileRegions`), then run the verification job. The job (`backend/services/model_verification.py`) runs through the maintenance function's `verify-model` action, with approval, and must be rerun at least weekly. It checks the model through the Bedrock control plane only; it does not generate text.
+
+**Observed on the dev deployment (2026-12-03):** `verify-model` returned `live` for `amazon.nova-lite-v1:0` at 17:57:05 UTC, so the Sysop attempts live answers. **Live AI was observed working at about 18:25-18:35 UTC**, after a fix deploy (Lambda code update, sysop memory 512 → 1024 MB): the live smoke walk got a `LIVE AI` answer (40 words, 5 citations, availability "Live AI is available.") and the cited thread opened. This is the first observed live Bedrock answer. The three requests before the fix fell back, with real posts and citations: the first (cold Lambda) with `LIVE_AI_TIMEOUT` after the 8.5 s live window, two warm ones with `LIVE_AI_PROVIDER_ERROR` (likely the 400-token output cap; inferred, not confirmed). The deterministic fallback remains the safety net for any live failure. Which change fixed live answers, and how often they succeed, has not been measured. Details: [`docs/evidence/deployment-live.md`](docs/evidence/deployment-live.md).
 
 ## Deployment
 
-Nothing has been deployed. The full runbook is [`docs/deployment.md`](docs/deployment.md). Every step that creates, modifies, or deletes AWS resources needs explicit approval from the account owner. In summary, from `infrastructure/`:
+**Current deployment:** account owner's account, us-east-1, `env=dev`, deployed on 2026-12-03 with `liveAiEnabled=true`, `bedrockModelId=amazon.nova-lite-v1:0`, `statusEnabled=true`, `gameEnabled=true`, `fileLibraryEnabled=true`, moderation and demo off. Stacks `nightline-dev-data`, `nightline-dev-backend`, `nightline-dev-frontend` (outputs in [`docs/evidence/cdk-outputs.json`](docs/evidence/cdk-outputs.json)); seeded with 5 boards and 29 posts; frontend published as a manual Amplify zip (job 2, after job 1's backslash-path zip failed to serve assets). A fix deploy later that day (approved `cdk diff` in [`docs/evidence/cdk-diff-fix1.txt`](docs/evidence/cdk-diff-fix1.txt): Lambda code, sysop memory 512 → 1024 MB, non-monorepo Amplify headers; no IAM changes or replacements) was followed by Amplify job 4 (job 3's `./`-prefixed zip returned 404). See [`docs/evidence/deployment-live.md`](docs/evidence/deployment-live.md).
+
+The full runbook is [`docs/deployment.md`](docs/deployment.md). Every step that creates, modifies, or deletes AWS resources needs explicit approval from the account owner. In summary, from `infrastructure/`:
 
 1. Set `TARGET_ACCOUNT_ID`, `TARGET_REGION`, `AWS_REGION`, `NIGHTLINE_ENV`, and `FRONTEND_ORIGIN` (confirm the account and Region with the owner; never assume a Region).
 2. `npm ci`, then `npm run preflight` to check the caller's account and Region.
@@ -303,7 +331,10 @@ The largest variable is Amplify Hosting, then CloudWatch, DynamoDB (on-demand, s
 | Frontend shows a configuration error page | A `VITE_*` value is invalid, or `VITE_LOCAL_MODE=false` is set without `VITE_API_BASE_URL`. Check `frontend/.env.local` against `frontend/.env.example`. |
 | App stays in Local_Mode with an API URL set | `VITE_LOCAL_MODE=true` overrides the URL. Leave it empty or set `false`. |
 | `/moderation` answers 403 in Local_Mode | Expected. Local_Mode has no moderator session. |
-| Sysop always answers in `fallback` | Expected in Local_Mode and when `LIVE_AI_ENABLED=false`. Otherwise the AI health record is missing, stale (older than 7 days), or for another identifier or Region. See `docs/deployment.md` section 10. |
+| Sysop always answers in `fallback` | Expected in Local_Mode and when `LIVE_AI_ENABLED=false`. Otherwise the AI health record is missing, stale (older than 7 days), or for another identifier or Region (`docs/deployment.md` section 10). With a fresh record, read the `reasonCategory` of `sysop.request` entries in the `/aws/lambda/nightline-<env>-sysop` log group; on the dev deployment, before the 2026-12-03 fix deploy, it was `LIVE_AI_TIMEOUT` (cold) and `LIVE_AI_PROVIDER_ERROR` (warm). |
+| Amplify serves `index.html` but not `/assets/*`, or returns 404 for `/`, after a manual upload | The zip has backslash paths (Windows `Compress-Archive`) or `./`-prefixed entries (`tar ... -C frontend\dist .`). Build it from inside `frontend\dist`: `Push-Location frontend\dist; tar -a -c -f $zip *; Pop-Location`, then check `tar -tf $zip` shows no `./` prefix and no backslashes (`docs/deployment.md` section 9). |
+| Security or download headers missing on Amplify | Seen on the first dev manual deployment, when the rules were in the monorepo format; served after they were rewritten in the non-monorepo format. Check with `curl.exe -s -D - -o NUL <url>`. See `docs/evidence/deployment-live.md`. |
+| `cdk` fails writing under `%USERPROFILE%\.cdk` | Set `CDK_HOME` to a writable directory (`docs/deployment.md` section 1). |
 | Backend `pip install` fails with hash errors | Install from `requirements.lock` with `--require-hashes` on Python 3.13, and regenerate the lock with the uv command above after changing `requirements.in`. |
 | Backend tests are slow | Set `HYPOTHESIS_PROFILE=dev` for a local run; the default `ci` profile uses 100 examples per property. |
 | E2E fails to start a browser | Install Chromium for Playwright with `npx playwright install chromium` in `frontend/`. |
@@ -317,11 +348,33 @@ Deployment problems (preflight exit codes, CORS and Origin errors, bootstrap, se
 ## How Kiro was used
 
 - **Specs.** `.kiro/specs/nightline/` holds `requirements.md`, `design.md`, and `tasks.md`. Work ran task by task in priority order (P0, then P1, then P2), each task with its files, outcome, validation command, and rollback path.
-- **Checkpoints and evidence.** Checkpoint tasks run the full suites without AWS credentials and record actual results, unrun checks, and known limitations in `docs/evidence/` (`checkpoint-backend.md`, `checkpoint-p0.md`).
-- **Steering.** `.kiro/steering/` has `product.md` (scope and honesty rules), `architecture.md`, `coding-standards.md`, `ui-design.md`, and `security.md`, applied to every change.
-- **Hooks.** `.kiro/hooks/` runs single-run checks on save and guards writes: backend pytest, frontend ESLint (report only), frontend and infrastructure typecheck, an API contract check, an advisory security review of sensitive files, and a guard that blocks agent writes to `.env`/`.env.*` (except `.env.example`), `*.pem`, `*.key`, and `cdk.context.json`. No hook deploys or runs destructive commands.
-- **Specialist agent.** `.kiro/agents/nightline-specialist.md` keeps work on the existing services and ports, flags generic-forum features, ungrounded chatbot behavior, and unverified claims, and asks before any `cdk`, `aws`, preflight, or read-back command.
+- **Checkpoints and evidence.** Checkpoint tasks ran the full suites without AWS credentials and recorded actual results, unrun checks, and known limitations in `docs/evidence/` (`checkpoint-backend.md`, `checkpoint-p0.md`, `checkpoint-p1.md`, `final-report.md`, `dependency-audit.md`). The deployment added `cdk-diff-*.txt`, `cdk-outputs.json`, and `deployment-live.md`.
+- **Steering.** `.kiro/steering/` has `product.md` (scope and honesty rules), `architecture.md`, `coding-standards.md`, `ui-design.md` (loaded for `frontend/**`), and `security.md`, applied to every change.
+- **Hooks.** `.kiro/hooks/` runs single-run checks on save and guards writes: backend pytest, frontend ESLint (report only), frontend and infrastructure typecheck, an API contract check, a guard that blocks agent writes to `.env`/`.env.*` (except `.env.example`), `*.pem`, `*.key`, and `cdk.context.json`, and `security-review.json`. That hook fires after a save to a session, auth, secret, logging, Sysop agent/tool, or IAM/CDK file and asks the agent to review the change against `security.md`; it fired during development on those files. It is advisory and cannot block. No hook deploys or runs destructive commands.
+- **Custom agent.** `.kiro/agents/nightline-specialist.md` keeps work on the existing services and ports, flags generic-forum features, ungrounded chatbot behavior, and unverified claims, and asks before any `cdk`, `aws`, preflight, or read-back command.
+- **MCP adapter.** `backend/mcp/server.py` exposes the same read-only community services over MCP stdio (P2, `MCP_ENABLED`). It calls the Application_Services rather than duplicating logic, and refuses to start when the flag is off. It is not deployed.
+- **Property-based tests.** Backend properties use Hypothesis (tagged `Feature: nightline, Property <n>`, at least 100 cases, `ci` profile in `backend/tests/conftest.py`); frontend properties use fast-check (for example the command parser/formatter round trip).
 
+## Third-party notices
+
+NIGHTLINE depends on these main open-source libraries. Versions and licenses come from the installed package metadata (`package.json` `license`, Python `License` / `License-Expression`). Each library's own license file applies; transitive dependencies are not listed.
+
+| Library | Version | License | Used in |
+|---|---|---|---|
+| React, React DOM | 19.3.1 | MIT | frontend runtime |
+| React Router | 8.5.3 | MIT | frontend runtime |
+| Vite | 8.4.1 | MIT | frontend build |
+| Tailwind CSS | 4.3.5 | MIT | frontend build |
+| Vitest | 5.1.2 | MIT | frontend tests |
+| fast-check | 4.11.0 | MIT | frontend property tests |
+| Playwright (`@playwright/test`) | 1.65.2 | Apache-2.0 | E2E tests |
+| aws-cdk-lib | 2.278.0 | Apache-2.0 | infrastructure |
+| AWS CDK CLI (`aws-cdk`) | 2.1149.0 | Apache-2.0 | infrastructure tooling |
+| boto3 | 1.44.18 | Apache-2.0 | backend runtime |
+| strands-agents | 1.69.0 | Apache-2.0 | Sysop live adapter |
+| mcp | 2.3.0 | MIT | optional MCP adapter |
+| pytest | 9.2.0 | MIT | backend tests |
+| Hypothesis | 6.170.27 | MPL-2.0 | backend property tests |
 ## License
 
 MIT License, copyright (c) 2026 Dineshraj Dhanapathy. See [LICENSE](LICENSE).

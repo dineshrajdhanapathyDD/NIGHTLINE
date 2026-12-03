@@ -44,7 +44,7 @@ describe("backend stack: functions", () => {
       "nightline-dev-session": ["entry_session.handler", 10, 256],
       "nightline-dev-community-read": ["entry_community_read.handler", 10, 256],
       "nightline-dev-community-write": ["entry_community_write.handler", 10, 512],
-      "nightline-dev-sysop": ["entry_sysop.handler", 15, 512],
+      "nightline-dev-sysop": ["entry_sysop.handler", 15, 1024],
       "nightline-dev-maintenance": ["entry_maintenance.handler", 300, 512],
     };
     for (const [functionName, [handler, timeout, memory]] of Object.entries(expected)) {

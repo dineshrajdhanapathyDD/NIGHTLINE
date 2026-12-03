@@ -69,20 +69,44 @@ describe("optional file library construct", () => {
     expect(JSON.stringify(base.frontend.toJSON())).not.toContain("attachment");
   });
 
-  it("adds exact per-file download headers, the build copy step, and the UI flag only when enabled", () => {
+  const expectLibraryRules = (headers: string, pad: string) => {
+    expect(headers).toContain(`${pad}  - pattern: '**'`);
+    for (const file of manifest.files) {
+      const block = headers.slice(headers.indexOf(`${pad}  - pattern: '${file.href}'\n${pad}    headers:`));
+      expect(file.href).toBe(`/library/${file.fileId}.txt`);
+      expect(block).toContain(`${pad}      - key: 'Content-Type'\n${pad}        value: '${file.contentType}'`);
+      expect(block).toContain(`${pad}      - key: 'Content-Disposition'\n${pad}        value: 'attachment; filename="${file.downloadName}"'`);
+      expect(block).toContain(`${pad}      - key: 'X-Content-Type-Options'\n${pad}        value: 'nosniff'`);
+    }
+    expect(headers.match(/pattern: '\/library\//g)).toHaveLength(manifest.files.length);
+  };
+
+  it("emits library header rules in the top-level customHeaders format when unconnected", () => {
     const on = templates({ fileLibraryEnabled: "true" });
     const app = Object.values(on.frontend.findResources("AWS::Amplify::App"))[0]!.Properties;
     const headers: string = app.CustomHeaders;
-    expect(headers).toContain("pattern: '**'");
-    for (const file of manifest.files) {
-      const block = headers.slice(headers.indexOf(`pattern: '${file.href}'`));
-      expect(file.href).toBe(`/library/${file.fileId}.txt`);
-      expect(block).toContain(`key: 'Content-Type'\n            value: '${file.contentType}'`);
-      expect(block).toContain(
-        `key: 'Content-Disposition'\n            value: 'attachment; filename="${file.downloadName}"'`);
-      expect(block).toContain("key: 'X-Content-Type-Options'\n            value: 'nosniff'");
-    }
-    expect(headers.match(/pattern: '\/library\//g)).toHaveLength(manifest.files.length);
+    expect(headers.startsWith("customHeaders:\n")).toBe(true);
+    expect(headers).not.toContain("appRoot");
+    expectLibraryRules(headers, "");
+    expect(app.EnvironmentVariables).toBeUndefined();
+  });
+
+  it("emits library header rules in the monorepo format when a repository is connected", () => {
+    const on = templates({
+      fileLibraryEnabled: "true", amplifyRepository: "https://github.com/example/nightline",
+      amplifyAccessTokenSecretName: "nightline-dev-amplify-token",
+    });
+    const app = Object.values(on.frontend.findResources("AWS::Amplify::App"))[0]!.Properties;
+    const headers: string = app.CustomHeaders;
+    expect(headers.startsWith("applications:\n  - appRoot: frontend\n    customHeaders:\n")).toBe(true);
+    expectLibraryRules(headers, "    ");
+    expect(app.EnvironmentVariables).toEqual([{ Name: "AMPLIFY_MONOREPO_APP_ROOT", Value: "frontend" }]);
+  });
+
+  it("adds exact per-file download headers, the build copy step, and the UI flag only when enabled", () => {
+    const on = templates({ fileLibraryEnabled: "true" });
+    const app = Object.values(on.frontend.findResources("AWS::Amplify::App"))[0]!.Properties;
+    expectLibraryRules(app.CustomHeaders, "");
 
     const spec: string = app.BuildSpec;
     expect(spec.indexOf(`- ${LIBRARY_COPY_COMMAND}`)).toBeGreaterThan(-1);

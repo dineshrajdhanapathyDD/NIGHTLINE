@@ -1,0 +1,218 @@
+cdk.cmd : start: Building nightline-dev-data Template
+At line:1 char:450
++ ... led=true'); & .\node_modules\.bin\cdk.cmd diff @ctx *> 
+..\docs\eviden ...
++                 
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (start: Building...v-data Te 
+   mplate:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+success: Built nightline-dev-data Template
+start: Publishing nightline-dev-data Template 
+(<account-id>-us-east-1-53d0b968)
+success: Published nightline-dev-data Template 
+(<account-id>-us-east-1-53d0b968)
+Hold on while we create a read-only change set to get a diff with 
+accurate replacement information (use --method=template to use a less 
+accurate but faster template-only diff)
+
+Stack nightline-dev-data (aws://<account-id>/us-east-1)
+There were no differences
+
+start: Building nightline-dev-backend Template
+success: Built nightline-dev-backend Template
+start: Publishing nightline-dev-backend Template 
+(<account-id>-us-east-1-f29642af)
+success: Published nightline-dev-backend Template 
+(<account-id>-us-east-1-f29642af)
+Hold on while we create a read-only change set to get a diff with 
+accurate replacement information (use --method=template to use a less 
+accurate but faster template-only diff)
+
+Stack nightline-dev-backend (aws://<account-id>/us-east-1)
+Resources
+[~] AWS::Lambda::Function SessionFunction SessionFunctionC75AD4C3
+ ΓööΓöÇ [~] Code
+     ΓööΓöÇ [~] .S3Key:
+         Γö£ΓöÇ [-] 
+a4848591ac5873c90d144168cbbec17f62178ad289fef25e009db58d636dbbc6.zip
+         ΓööΓöÇ [+] 
+35898a391c38ec29da140bff6d44830da13bf9669530d077717e3a32ceb22043.zip
+[~] AWS::Lambda::Function CommunityReadFunction 
+CommunityReadFunction0B01F2F0
+ ΓööΓöÇ [~] Code
+     ΓööΓöÇ [~] .S3Key:
+         Γö£ΓöÇ [-] 
+a4848591ac5873c90d144168cbbec17f62178ad289fef25e009db58d636dbbc6.zip
+         ΓööΓöÇ [+] 
+35898a391c38ec29da140bff6d44830da13bf9669530d077717e3a32ceb22043.zip
+[~] AWS::Lambda::Function CommunityWriteFunction 
+CommunityWriteFunctionDBC20C3B
+ ΓööΓöÇ [~] Code
+     ΓööΓöÇ [~] .S3Key:
+         Γö£ΓöÇ [-] 
+a4848591ac5873c90d144168cbbec17f62178ad289fef25e009db58d636dbbc6.zip
+         ΓööΓöÇ [+] 
+35898a391c38ec29da140bff6d44830da13bf9669530d077717e3a32ceb22043.zip
+[~] AWS::Lambda::Function SysopFunction SysopFunctionE6084C10
+ Γö£ΓöÇ [~] Code
+ Γöé   ΓööΓöÇ [~] .S3Key:
+ Γöé       Γö£ΓöÇ [-] 
+392dd6909ab15113b341ecdc2824b56621e6858cf0c48564121822b3c30c9ee4.zip
+ Γöé       ΓööΓöÇ [+] 
+db4a334ab6a722ab28e7d5360af198915fda2cb02fca2e8aa9bfc18cfb0eee4d.zip
+ ΓööΓöÇ [~] MemorySize
+     Γö£ΓöÇ [-] 512
+     ΓööΓöÇ [+] 1024
+[~] AWS::Lambda::Function MaintenanceFunction MaintenanceFunctionE1FDBCF8
+ ΓööΓöÇ [~] Code
+     ΓööΓöÇ [~] .S3Key:
+         Γö£ΓöÇ [-] 
+4b402d0060e76b35f043fee8719fbdc69fdf13562c0f2902c501df1031e0f43a.zip
+         ΓööΓöÇ [+] 
+b53e754241de1b3981aca846c11b16a06752b5ee3e2fb5cc3786b22020a5d1df.zip
+
+
+start: Building nightline-dev-frontend Template
+success: Built nightline-dev-frontend Template
+start: Publishing nightline-dev-frontend Template 
+(<account-id>-us-east-1-869a7bad)
+success: Published nightline-dev-frontend Template 
+(<account-id>-us-east-1-869a7bad)
+Hold on while we create a read-only change set to get a diff with 
+accurate replacement information (use --method=template to use a less 
+accurate but faster template-only diff)
+
+Stack nightline-dev-frontend (aws://<account-id>/us-east-1)
+Resources
+[~] AWS::Amplify::App App App
+ Γö£ΓöÇ [~] CustomHeaders
+ Γöé   Γö£ΓöÇ [-] applications:
+  - appRoot: frontend
+    customHeaders:
+      - pattern: '**'
+        headers:
+          - key: 'Content-Security-Policy'
+            value: 'default-src ''self''; script-src ''self''; style-src 
+''self''; font-src ''self''; img-src ''self'' data:; connect-src 
+''self''; object-src ''none''; base-uri ''self''; form-action ''self''; 
+frame-ancestors ''none'''
+          - key: 'X-Content-Type-Options'
+            value: 'nosniff'
+          - key: 'Referrer-Policy'
+            value: 'strict-origin-when-cross-origin'
+          - key: 'Strict-Transport-Security'
+            value: 'max-age=31536000; includeSubDomains'
+          - key: 'X-Frame-Options'
+            value: 'DENY'
+          - key: 'Permissions-Policy'
+            value: 'camera=(), microphone=(), geolocation=(), payment=()'
+      - pattern: '/library/nightline-user-guide.txt'
+        headers:
+          - key: 'Content-Type'
+            value: 'text/plain; charset=utf-8'
+          - key: 'Content-Disposition'
+            value: 'attachment; filename="nightline-user-guide.txt"'
+          - key: 'X-Content-Type-Options'
+            value: 'nosniff'
+      - pattern: '/library/command-quick-reference.txt'
+        headers:
+          - key: 'Content-Type'
+            value: 'text/plain; charset=utf-8'
+          - key: 'Content-Disposition'
+            value: 'attachment; 
+filename="nightline-command-reference.txt"'
+          - key: 'X-Content-Type-Options'
+            value: 'nosniff'
+      - pattern: '/library/bbs-etiquette-primer.txt'
+        headers:
+          - key: 'Content-Type'
+            value: 'text/plain; charset=utf-8'
+          - key: 'Content-Disposition'
+            value: 'attachment; filename="bbs-etiquette-primer.txt"'
+          - key: 'X-Content-Type-Options'
+            value: 'nosniff'
+      - pattern: '/library/nightline-ascii-logo.txt'
+        headers:
+          - key: 'Content-Type'
+            value: 'text/plain; charset=utf-8'
+          - key: 'Content-Disposition'
+            value: 'attachment; filename="nightline-ascii-logo.txt"'
+          - key: 'X-Content-Type-Options'
+            value: 'nosniff'
+      - pattern: '/library/codebreaker-strategy.txt'
+        headers:
+          - key: 'Content-Type'
+            value: 'text/plain; charset=utf-8'
+          - key: 'Content-Disposition'
+            value: 'attachment; filename="codebreaker-strategy.txt"'
+          - key: 'X-Content-Type-Options'
+            value: 'nosniff'
+
+ Γöé   ΓööΓöÇ [+] customHeaders:
+  - pattern: '**'
+    headers:
+      - key: 'Content-Security-Policy'
+        value: 'default-src ''self''; script-src ''self''; style-src 
+''self''; font-src ''self''; img-src ''self'' data:; connect-src 
+''self''; object-src ''none''; base-uri ''self''; form-action ''self''; 
+frame-ancestors ''none'''
+      - key: 'X-Content-Type-Options'
+        value: 'nosniff'
+      - key: 'Referrer-Policy'
+        value: 'strict-origin-when-cross-origin'
+      - key: 'Strict-Transport-Security'
+        value: 'max-age=31536000; includeSubDomains'
+      - key: 'X-Frame-Options'
+        value: 'DENY'
+      - key: 'Permissions-Policy'
+        value: 'camera=(), microphone=(), geolocation=(), payment=()'
+  - pattern: '/library/nightline-user-guide.txt'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/plain; charset=utf-8'
+      - key: 'Content-Disposition'
+        value: 'attachment; filename="nightline-user-guide.txt"'
+      - key: 'X-Content-Type-Options'
+        value: 'nosniff'
+  - pattern: '/library/command-quick-reference.txt'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/plain; charset=utf-8'
+      - key: 'Content-Disposition'
+        value: 'attachment; filename="nightline-command-reference.txt"'
+      - key: 'X-Content-Type-Options'
+        value: 'nosniff'
+  - pattern: '/library/bbs-etiquette-primer.txt'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/plain; charset=utf-8'
+      - key: 'Content-Disposition'
+        value: 'attachment; filename="bbs-etiquette-primer.txt"'
+      - key: 'X-Content-Type-Options'
+        value: 'nosniff'
+  - pattern: '/library/nightline-ascii-logo.txt'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/plain; charset=utf-8'
+      - key: 'Content-Disposition'
+        value: 'attachment; filename="nightline-ascii-logo.txt"'
+      - key: 'X-Content-Type-Options'
+        value: 'nosniff'
+  - pattern: '/library/codebreaker-strategy.txt'
+    headers:
+      - key: 'Content-Type'
+        value: 'text/plain; charset=utf-8'
+      - key: 'Content-Disposition'
+        value: 'attachment; filename="codebreaker-strategy.txt"'
+      - key: 'X-Content-Type-Options'
+        value: 'nosniff'
+
+ ΓööΓöÇ [-] EnvironmentVariables
+     ΓööΓöÇ [{"Name":"AMPLIFY_MONOREPO_APP_ROOT","Value":"frontend"}]
+
+
+
+Γ£¿  Number of stacks with differences: 2
+

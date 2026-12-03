@@ -57,7 +57,9 @@ export const GROUP_SETTINGS: Record<HandlerGroup, GroupSettings> = {
   "session": { timeout: Duration.seconds(10), memorySize: 256, integrationTimeout: Duration.seconds(12) },
   "community-read": { timeout: Duration.seconds(10), memorySize: 256, integrationTimeout: Duration.seconds(12) },
   "community-write": { timeout: Duration.seconds(10), memorySize: 512, integrationTimeout: Duration.seconds(12) },
-  "sysop": { timeout: Duration.seconds(15), memorySize: 512, integrationTimeout: Duration.seconds(17) },
+  // 1024 MB: Lambda CPU scales with memory; the cold start imports Strands and the Bedrock client
+  // inside the 8.5 s live window (docs/evidence/deployment-live.md). Timeout is unchanged.
+  "sysop": { timeout: Duration.seconds(15), memorySize: 1024, integrationTimeout: Duration.seconds(17) },
   "maintenance": { timeout: Duration.seconds(300), memorySize: 512 },
   "moderation": { timeout: Duration.seconds(10), memorySize: 256, integrationTimeout: Duration.seconds(12) },
 };

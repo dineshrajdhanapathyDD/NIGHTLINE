@@ -6,6 +6,11 @@ import { ConfigError } from "../lib/config.js";
 import { CONTENT_SECURITY_POLICY } from "../lib/frontend-stack.js";
 import { CONTEXT } from "./helpers.js";
 
+const CONNECTED = {
+  ...CONTEXT, amplifyRepository: "https://github.com/example/nightline",
+  amplifyAccessTokenSecretName: "nightline-dev-amplify-token",
+};
+
 function built(context: Record<string, unknown> = CONTEXT) {
   const result = buildApp({ context, env: {} });
   return { ...result, t: Template.fromStack(result.frontend) };
@@ -56,9 +61,28 @@ describe("frontend stack", () => {
     }
   });
 
+  it("uses the top-level customHeaders format without a monorepo app root when unconnected", () => {
+    const props = appProps(built().t);
+    const headers: string = props.CustomHeaders;
+    expect(headers.startsWith("customHeaders:\n  - pattern: '**'\n    headers:\n      - key: ")).toBe(true);
+    expect(headers).not.toContain("applications:");
+    expect(headers).not.toContain("appRoot");
+    expect(headers).toContain("      - key: 'X-Content-Type-Options'\n        value: 'nosniff'");
+    expect(props.EnvironmentVariables).toBeUndefined();
+    expect(JSON.stringify(props)).not.toContain("AMPLIFY_MONOREPO_APP_ROOT");
+  });
+
+  it("keeps the monorepo header format and app root when a repository is connected", () => {
+    const props = appProps(built(CONNECTED).t);
+    const headers: string = props.CustomHeaders;
+    expect(headers.startsWith(
+      "applications:\n  - appRoot: frontend\n    customHeaders:\n      - pattern: '**'\n        headers:\n")).toBe(true);
+    expect(headers).toContain("          - key: 'X-Content-Type-Options'\n            value: 'nosniff'");
+    expect(props.EnvironmentVariables).toEqual([{ Name: "AMPLIFY_MONOREPO_APP_ROOT", Value: "frontend" }]);
+  });
+
   it("sets the security headers on every path", () => {
     const headers: string = appProps(built().t).CustomHeaders;
-    expect(headers).toContain("appRoot: frontend");
     expect(headers).toContain("pattern: '**'");
     for (const expected of [
       "key: 'Content-Security-Policy'",
@@ -82,7 +106,6 @@ describe("frontend stack", () => {
     expect(props.BuildSpec).toContain("- npm ci");
     expect(props.BuildSpec).toContain("- npm run build");
     expect(props.BuildSpec).toContain("baseDirectory: dist");
-    expect(props.EnvironmentVariables).toEqual([{ Name: "AMPLIFY_MONOREPO_APP_ROOT", Value: "frontend" }]);
   });
 
   it("uses only public build flags with the same-origin /api base", () => {
@@ -98,7 +121,8 @@ describe("frontend stack", () => {
       VITE_GAME_ENABLED: "false",
       VITE_FILE_LIBRARY_ENABLED: "false",
     });
-    const all = [...branch.EnvironmentVariables, ...appProps(t).EnvironmentVariables];
+    const all = [...branch.EnvironmentVariables, ...(appProps(t).EnvironmentVariables ?? []),
+      ...(appProps(built(CONNECTED).t).EnvironmentVariables ?? [])];
     for (const { Name, Value } of all) {
       expect(Name).not.toMatch(/SECRET|TOKEN|KEY|PASSWORD|CREDENTIAL|PEPPER|BEDROCK|MODEL|ACCOUNT/i);
       expect(String(Value)).not.toMatch(/\b\d{12}\b|arn:aws|execute-api|amazonaws/);

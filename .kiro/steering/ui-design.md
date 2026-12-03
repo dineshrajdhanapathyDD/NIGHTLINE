@@ -68,4 +68,4 @@ Each data view follows the same sequence (see `BoardDetail`, `MessageThread`, `S
 
 - Every terminal command has a visible equivalent in `TerminalNav` or on the page, and vice versa.
 - P1/P2 routes (`/status`, `/game`, `/moderation`, `/library`) are registered in `app/routes.tsx` only when their `VITE_*` flag is true, and nav items come from `navigationItems` (moderation also needs a `moderator` session). Disabled commands are reported as unavailable, not shown as working.
-- No inert buttons, placeholder menu items, or "coming soon" screens. Gap: `routes.tsx` still uses a minimal `RoutePage` stub for `/terminal` and for the flagged P1/P2 routes. The flags default to off, so the stubs are hidden in P0 builds, but a feature task must replace its stub before turning its flag on.
+- No inert buttons, placeholder menu items, or "coming soon" screens. The `RoutePage` stub is gone: `/terminal` renders `TerminalHome` and every flagged route renders its real screen.

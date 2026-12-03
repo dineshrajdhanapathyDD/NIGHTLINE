@@ -16,17 +16,20 @@ Requirements 8.2-8.5).
   the result wrapped by ``wrap_tool_result``. Tools run sequentially.
 * The live phase ends 8.5 s after request start (derived from the budget's
   retrieval deadline) and never later than ``live_deadline_seconds``. Model
-  output per call is capped by ``max_output_tokens`` (default 400) and the loop
+  output per call is capped by ``max_output_tokens`` (default 800) and the loop
   by a turn limit. Retries inside the SDK are disabled so the deadline holds.
-* The model must answer with a JSON object ``{"answer", "citations", "advisory"}``.
+* The model must answer with a compact JSON object ``{"answer", "citations"}`` where
+  citations are postId strings (optional ``advisory`` for moderation recommendations).
   Every proposed citation must resolve, via ``validate_citations``, to a record
   retrieved in this request; one unresolved citation rejects the whole answer.
   The text is bounded by ``enforce_answer_limits`` and moderation output is
   labeled by ``label_advisory``.
 
 Any provider error, timeout, or invalid output raises ``LiveUnavailable`` with a
-reason from ``LiveUnavailableReason``. Provider messages are never copied into
-the exception, logs, or response. The orchestrator then uses the fallback.
+reason from ``LiveUnavailableReason``. A Strands ``MaxTokensReachedException``
+(matched by class name, so the SDK is not imported here) maps to ``LIVE_AI_OUTPUT_LIMIT``.
+Provider messages are never copied into the exception, logs, or response; the log
+entry carries only the exception class name as ``errorClass``. The orchestrator then uses the fallback.
 
 Strands is imported lazily inside ``strands_agent_factory`` so importing this
 module needs neither the SDK at import time, AWS credentials, nor network.
@@ -67,7 +70,13 @@ from .planner import GroundingItem, GroundingSet, PlanContext, PlannedAnswer, To
 from .prompts import build_prompt, serialize_untrusted, wrap_tool_result
 
 LIVE_DEADLINE_SECONDS = 8.5
-DEFAULT_MAX_OUTPUT_TOKENS = 400
+# Per model call. The answer turn needs about 410 tokens at the limits (180 words is about
+# 240-270 tokens, five postId citations about 125, the JSON wrapper about 15), which is more
+# than the previous cap of 400 that cut answers off on the live deployment
+# (docs/evidence/deployment-live.md). 800 leaves room for a short preamble before a tool call
+# while staying under the 1,000 ceiling. The 180-word and 5-citation limits are still enforced
+# after the model answers (enforce_answer_limits, resolve_citations).
+DEFAULT_MAX_OUTPUT_TOKENS = 800
 MAX_OUTPUT_TOKENS_CEILING = 1000
 MAX_TURNS = 7  # six tool calls plus the final answer
 MAX_OUTPUT_CHARS = 8000
@@ -79,9 +88,27 @@ P0_TOOL_NAMES: tuple[str, ...] = ("list_boards", "search_posts", "get_recent_pos
 
 OUTPUT_FORMAT_INSTRUCTION = """\
 [CHANNEL output_format trusted]
-After retrieving, reply with only one JSON object and no other text:
-{"answer": "<plain-text answer, at most 180 words>", "citations": [{"postId": "<exact retrieved postId>", "threadId": "<its root threadId>"}], "advisory": <true only for a moderation recommendation>}
-Use an empty citations list when nothing retrieved matches."""
+After retrieving, reply with only this compact JSON object and no other text:
+{"answer":"<plain text, at most 180 words>","citations":["<exact retrieved postId>"]}
+Cite at most 5 postIds, or use [] when nothing retrieved matches.
+Add "advisory":true only for a moderation recommendation."""
+
+# Exception class name (not message) that Strands raises when a model call stops at max_tokens.
+_OUTPUT_LIMIT_CLASS = "MaxTokensReachedException"
+_CLASS_NAME_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
+_MAX_CLASS_NAME = 64
+
+
+def safe_error_class(exc: BaseException) -> str:
+    """Exception class name only, for logs. Never the message, args, or cause."""
+    name = type(exc).__name__
+    if not name or len(name) > _MAX_CLASS_NAME or not set(name) <= _CLASS_NAME_CHARS:
+        return "UnknownError"
+    return name
+
+
+def _is_output_limit(exc: BaseException) -> bool:
+    return any(cls.__name__ == _OUTPUT_LIMIT_CLASS for cls in type(exc).__mro__)
 
 
 # --------------------------------------------------------------------------- errors
@@ -92,6 +119,7 @@ class LiveUnavailableReason(StrEnum):
     SDK_UNAVAILABLE = "LIVE_AI_SDK_UNAVAILABLE"
     TIMEOUT = "LIVE_AI_TIMEOUT"
     PROVIDER_ERROR = "LIVE_AI_PROVIDER_ERROR"
+    OUTPUT_LIMIT = "LIVE_AI_OUTPUT_LIMIT"
     INVALID_OUTPUT = "LIVE_AI_INVALID_OUTPUT"
     INVALID_CITATIONS = "LIVE_AI_INVALID_CITATIONS"
 
@@ -476,9 +504,12 @@ class LivePlanner:
         except LiveUnavailable as exc:
             run_state.close()
             raise self._fail(exc.reason, started, run_state) from None
-        except Exception:
+        except Exception as exc:
             run_state.close()
-            raise self._fail(LiveUnavailableReason.PROVIDER_ERROR, started, run_state) from None
+            reason = (LiveUnavailableReason.OUTPUT_LIMIT if _is_output_limit(exc)
+                      else LiveUnavailableReason.PROVIDER_ERROR)
+            raise self._fail(reason, started, run_state,
+                             error_class=safe_error_class(exc)) from None
         finally:
             executor.shutdown(wait=False, cancel_futures=True)
 
@@ -486,9 +517,13 @@ class LivePlanner:
         return int((self._monotonic() - started) * 1000)
 
     def _fail(self, reason: LiveUnavailableReason, started: float,
-              run_state: _LiveRun | None) -> LiveUnavailable:
+              run_state: _LiveRun | None, *, error_class: str | None = None) -> LiveUnavailable:
+        fields: dict[str, object] = {}
+        if error_class is not None:
+            fields["errorClass"] = error_class
         self._logger.warning("sysop_live", mode="live", outcome="unavailable", fallback=True,
-                             reasonCategory=reason.value, latencyMs=self._elapsed_ms(started))
+                             reasonCategory=reason.value, latencyMs=self._elapsed_ms(started),
+                             **fields)
         return LiveUnavailable(reason, run_state.grounding() if run_state is not None else None)
 
 

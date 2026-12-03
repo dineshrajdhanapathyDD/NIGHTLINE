@@ -190,6 +190,27 @@ def test_live_invalid_citations_fall_back_and_reuse_retrieved_results() -> None:
     assert_grounded(env, body)
 
 
+def test_live_output_limit_falls_back_with_distinct_reason() -> None:
+    from strands.types.exceptions import MaxTokensReachedException
+
+    env = Env()
+
+    def truncated(tools: dict[str, Any]) -> str:
+        tools["search_posts"]({"query": "terminal"})
+        raise MaxTokensReachedException("max_tokens reached zebrafishquasar")
+    factory, runs = scripted(truncated)
+    body = env.orchestrator(factory).answer("Find discussions about terminal")
+    assert len(runs) == 1
+    assert body["mode"] == "fallback"
+    assert body["availability"] == {"status": "degraded", "reason": "LIVE_AI_OUTPUT_LIMIT"}
+    assert body["citations"]
+    assert_grounded(env, body)
+    assert env.tool_names.count("search_posts") == 1  # fallback reused the live search result
+    live_failure = [e for e in env.log_entries() if e["event"] == "sysop_live"][-1]
+    assert live_failure["errorClass"] == "MaxTokensReachedException"
+    assert "max_tokens" not in env.log.getvalue() and "zebrafishquasar" not in env.log.getvalue()
+
+
 @pytest.mark.parametrize("ai, healthy, reason", [
     (AiConfig(), True, REASON_LIVE_DISABLED),
     (LIVE, False, REASON_LIVE_NOT_VERIFIED),

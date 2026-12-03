@@ -1,0 +1,91 @@
+cdk.cmd : start: Building nightline-dev-data Template
+At line:1 char:450
++ ... led=true'); & .\node_modules\.bin\cdk.cmd diff @ctx *> ..\docs\eviden ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (start: Building...v-data Template:String) [], RemoteE 
+   xception
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+success: Built nightline-dev-data Template
+start: Publishing nightline-dev-data Template (<account-id>-us-east-1-53d0b968)
+success: Published nightline-dev-data Template (<account-id>-us-east-1-53d0b968)
+Hold on while we create a read-only change set to get a diff with accurate replacement information 
+(use --method=template to use a less accurate but faster template-only diff)
+
+Stack nightline-dev-data (aws://<account-id>/us-east-1)
+There were no differences
+
+start: Building nightline-dev-backend Template
+success: Built nightline-dev-backend Template
+start: Publishing nightline-dev-backend Template (<account-id>-us-east-1-5f6e3b22)
+success: Published nightline-dev-backend Template (<account-id>-us-east-1-5f6e3b22)
+Hold on while we create a read-only change set to get a diff with accurate replacement information 
+(use --method=template to use a less accurate but faster template-only diff)
+
+Stack nightline-dev-backend (aws://<account-id>/us-east-1)
+Resources
+[~] AWS::Lambda::Function SessionFunction SessionFunctionC75AD4C3
+ ΓööΓöÇ [~] Environment
+     ΓööΓöÇ [~] .Variables:
+         ΓööΓöÇ [~] .FRONTEND_ORIGIN:
+             Γö£ΓöÇ [-] https://pending.invalid
+             ΓööΓöÇ [+] https://main.d27nhzl56ov4vd.amplifyapp.com
+[~] AWS::Lambda::Function CommunityReadFunction CommunityReadFunction0B01F2F0
+ ΓööΓöÇ [~] Environment
+     ΓööΓöÇ [~] .Variables:
+         ΓööΓöÇ [~] .FRONTEND_ORIGIN:
+             Γö£ΓöÇ [-] https://pending.invalid
+             ΓööΓöÇ [+] https://main.d27nhzl56ov4vd.amplifyapp.com
+[~] AWS::Lambda::Function CommunityWriteFunction CommunityWriteFunctionDBC20C3B
+ ΓööΓöÇ [~] Environment
+     ΓööΓöÇ [~] .Variables:
+         ΓööΓöÇ [~] .FRONTEND_ORIGIN:
+             Γö£ΓöÇ [-] https://pending.invalid
+             ΓööΓöÇ [+] https://main.d27nhzl56ov4vd.amplifyapp.com
+[~] AWS::Lambda::Function SysopFunction SysopFunctionE6084C10
+ ΓööΓöÇ [~] Environment
+     ΓööΓöÇ [~] .Variables:
+         ΓööΓöÇ [~] .FRONTEND_ORIGIN:
+             Γö£ΓöÇ [-] https://pending.invalid
+             ΓööΓöÇ [+] https://main.d27nhzl56ov4vd.amplifyapp.com
+[~] AWS::Lambda::Function MaintenanceFunction MaintenanceFunctionE1FDBCF8
+ ΓööΓöÇ [~] Environment
+     ΓööΓöÇ [~] .Variables:
+         ΓööΓöÇ [~] .FRONTEND_ORIGIN:
+             Γö£ΓöÇ [-] https://pending.invalid
+             ΓööΓöÇ [+] https://main.d27nhzl56ov4vd.amplifyapp.com
+[~] AWS::ApiGatewayV2::Api HttpApi HttpApiF5A9A8A7
+ ΓööΓöÇ [~] CorsConfiguration
+     ΓööΓöÇ [~] .AllowOrigins:
+         ΓööΓöÇ @@ -1,3 +1,3 @@
+            [ ] [
+            [-]   "https://pending.invalid"
+            [+]   "https://main.d27nhzl56ov4vd.amplifyapp.com"
+            [ ] ]
+
+
+start: Building nightline-dev-frontend Template
+success: Built nightline-dev-frontend Template
+start: Publishing nightline-dev-frontend Template (<account-id>-us-east-1-d2113f8c)
+success: Published nightline-dev-frontend Template (<account-id>-us-east-1-d2113f8c)
+Hold on while we create a read-only change set to get a diff with accurate replacement information 
+(use --method=template to use a less accurate but faster template-only diff)
+
+Stack nightline-dev-frontend (aws://<account-id>/us-east-1)
+Resources
+[~] AWS::Amplify::Branch Branch Branch
+ ΓööΓöÇ [~] EnvironmentVariables
+     ΓööΓöÇ @@ -1,7 +1,7 @@
+        [ ] [
+        [ ]   {
+        [ ]     "Name": "VITE_API_BASE_URL",
+        [-]     "Value": "https://pending.invalid/api"
+        [+]     "Value": "https://main.d27nhzl56ov4vd.amplifyapp.com/api"
+        [ ]   },
+        [ ]   {
+        [ ]     "Name": "VITE_LOCAL_MODE",
+
+
+
+Γ£¿  Number of stacks with differences: 2
+

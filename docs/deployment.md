@@ -24,6 +24,8 @@ Sources: design sections 2.2, 14 (deployment), and 16 (cost) in `.kiro/specs/nig
 | AWS CLI v2 | For the read-only and post-deploy commands below |
 | Backend virtual environment | `backend/.venv` with the locked backend dependencies, only if you run the model verification job (section 10) |
 
+The CDK CLI writes cache and notice files under `%USERPROFILE%\.cdk`. If that directory is not writable (for example on a locked-down or redirected profile), point `CDK_HOME` at a writable directory before running `cdk` commands, for example `$env:CDK_HOME = "$env:TEMP\cdk-home"`.
+
 ### Configuration
 
 The CDK app and both runbook scripts read the same settings. A `-c key=value` context value wins over the environment variable.
@@ -203,15 +205,25 @@ The stack leaves the Amplify app unconnected by default. Choose one:
   $env:VITE_LOCAL_MODE = "false"; $env:VITE_MODERATION_ENABLED = "false"; $env:VITE_STATUS_ENABLED = "false"
   $env:VITE_GAME_ENABLED = "false"; $env:VITE_FILE_LIBRARY_ENABLED = "false"
   npm ci --prefix frontend; npm run build --prefix frontend
-  Compress-Archive -Path frontend\dist\* -DestinationPath "$env:TEMP\nightline-frontend.zip" -Force
+  # Use tar, not Compress-Archive, and run it from inside frontend\dist with * (see the note below).
+  # -a picks zip from the .zip extension.
+  $zip = "$env:TEMP\nightline-frontend.zip"
+  Push-Location frontend\dist; tar -a -c -f $zip *; Pop-Location
+  tar -tf $zip   # entries must be assets/..., index.html, library/...: no ./ prefix and no backslashes
   $appId = "<AmplifyAppId output>"; $branch = "main"
   # With approval: create the deployment, upload the zip to the returned URL, then start it.
   $d = aws amplify create-deployment --app-id $appId --branch-name $branch --region $env:TARGET_REGION | ConvertFrom-Json
-  Invoke-WebRequest -Method Put -Uri $d.zipUploadUrl -InFile "$env:TEMP\nightline-frontend.zip" -ContentType "application/zip"
+  Invoke-WebRequest -Method Put -Uri $d.zipUploadUrl -InFile $zip -ContentType "application/zip"
   aws amplify start-deployment --app-id $appId --branch-name $branch --job-id $d.jobId --region $env:TARGET_REGION
   ```
 
   The upload URL is a short-lived presigned URL; do not log or share it.
+
+  **Windows zip paths.** Windows PowerShell `Compress-Archive` writes entries with backslash separators (for example `assets\index-....js`). Amplify then serves `index.html` but not the files under `assets/`. This happened on the first dev deployment (Amplify job 1); job 2, built with `tar -a -c -f` (forward-slash paths), served the assets. See `docs/evidence/deployment-live.md`.
+
+  **No `./` prefix.** `tar -a -c -f <zip> -C frontend\dist .` writes every entry with a `./` prefix (`./index.html`, `./assets/...`). Amplify job 3 was built that way and the site returned 404 for `/` and `/index.html`. Job 4, built with `tar -a -c -f <zip> *` from inside `frontend\dist`, had unprefixed entries (`assets/`, `index.html`, `library/...`) and `/` returned 200. Always check `tar -tf $zip` before uploading.
+
+  **Custom headers on a manual deployment.** The first dev deployment wrote the custom-header rules in the monorepo format (`applications: - appRoot: frontend`) with an `AMPLIFY_MONOREPO_APP_ROOT` environment variable, and no rule was served on any path. The fix deploy of 2026-12-03 switched `CustomHeaders` to the non-monorepo format and removed `EnvironmentVariables` (`docs/evidence/cdk-diff-fix1.txt`); after it, the security headers on `/` and the library download headers were served. Check the served headers with `curl.exe -s -D - -o NUL <url>` after every manual deployment and treat them as unverified until they appear.
 
 Run section 7 again. The latest Amplify job should be `SUCCEED`.
 

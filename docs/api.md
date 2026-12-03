@@ -373,7 +373,7 @@ Errors: 400 `VALIDATION_ERROR`, 400 `ROOT_POST_REQUIRED` (`postId` is a reply; n
 }
 ```
 
-- Live answers have `availability {"status":"available","reason":null}`. Fallback answers have `status: "degraded"` and a reason such as `LIVE_AI_DISABLED`, `LIVE_AI_NOT_VERIFIED`, `LIVE_AI_BUDGET_EXHAUSTED`, `LIVE_AI_NOT_CONFIGURED`, `LIVE_AI_SDK_UNAVAILABLE`, `LIVE_AI_TIMEOUT`, `LIVE_AI_PROVIDER_ERROR`, `LIVE_AI_INVALID_OUTPUT`, `LIVE_AI_INVALID_CITATIONS`, or `FLAG_REQUEST_SERVER_HANDLED` (P1).
+- Live answers have `availability {"status":"available","reason":null}`. Fallback answers have `status: "degraded"` and a reason such as `LIVE_AI_DISABLED`, `LIVE_AI_NOT_VERIFIED`, `LIVE_AI_BUDGET_EXHAUSTED`, `LIVE_AI_NOT_CONFIGURED`, `LIVE_AI_SDK_UNAVAILABLE`, `LIVE_AI_TIMEOUT`, `LIVE_AI_PROVIDER_ERROR`, `LIVE_AI_OUTPUT_LIMIT`, `LIVE_AI_INVALID_OUTPUT`, `LIVE_AI_INVALID_CITATIONS`, or `FLAG_REQUEST_SERVER_HANDLED` (P1).
 - Board citations carry only `boardId` and `label`. Post citations carry `boardId`, `threadId`, `postId`, `label`. Every citation is validated against the posts retrieved in this request. At most 5 citations and 180 words.
 - If nothing matches, the answer says "No matching NIGHTLINE information was found" instead of inventing content.
 - P1: with moderation enabled, an explicit user request such as `FLAG POST <postId> REASON <10-500 chars>` creates or returns a report through the guarded `flag_post` path. The answer is composed by the server from the report result and `citations` is empty. Without a valid reason the answer asks for one and nothing is reported.

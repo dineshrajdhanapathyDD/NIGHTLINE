@@ -123,7 +123,7 @@ def test_live_answer_uses_configured_model_prompt_and_p0_tools_only() -> None:
     assert spec.model_id == MODEL_ID
     assert SYSTEM_INSTRUCTION in spec.system_prompt
     assert {t.name for t in spec.tools} == P0
-    assert spec.max_output_tokens == 400 and spec.max_turns == 7
+    assert spec.max_output_tokens == 800 and spec.max_turns == 7
     assert 0 < spec.timeout_seconds <= 8.5
     assert answer.mode == "live"
     assert answer.availability == {"status": "available", "reason": None}
@@ -193,6 +193,87 @@ def test_provider_error_is_typed_and_leaks_nothing() -> None:
     assert err.value.__cause__ is None
     assert PROVIDER_SECRET not in str(err.value) and PROVIDER_SECRET not in env.log.getvalue()
     assert MODEL_ID not in env.log.getvalue()
+
+
+def test_default_max_output_tokens_fits_answer_and_stays_under_ceiling() -> None:
+    assert sa.DEFAULT_MAX_OUTPUT_TOKENS == 800
+    assert sa.DEFAULT_MAX_OUTPUT_TOKENS <= sa.MAX_OUTPUT_TOKENS_CEILING == 1000
+    LivePlanner(LIVE)  # default is accepted by the range check
+
+
+def test_output_format_instruction_is_compact_and_cites_post_ids() -> None:
+    text = sa.OUTPUT_FORMAT_INSTRUCTION
+    assert text.startswith("[CHANNEL output_format trusted]")
+    assert '{"answer":"<plain text, at most 180 words>","citations":["<exact retrieved postId>"]}' in text
+    assert "threadId" not in text and "at most 5" in text
+
+
+def test_compact_post_id_citations_are_still_validated_and_limited() -> None:
+    env = Env()
+
+    def cite_many(tools: dict[str, Any]) -> str:
+        _, text = tools["get_recent_posts"]({"limit": 10})
+        posts = json.loads(text.split("\n")[1])["posts"]
+        return json.dumps({"answer": "word " * 300, "citations": [p["postId"] for p in posts[:8]]})
+    factory, _ = scripted(cite_many)
+    answer = env.planner(factory).plan("What is new?", None, env.tools, env.budget())
+    assert answer.mode == "live"
+    assert len(answer.citations) == 5
+    assert len(answer.answer.split()) <= 180
+    for c in answer.citations:
+        assert answer.grounding.has_post(c["postId"])
+
+    def invent(tools: dict[str, Any]) -> str:
+        tools["get_recent_posts"]({})
+        return json.dumps({"answer": "x", "citations": ["deadbeef-0000-4000-8000-000000000000"]})
+    factory, _ = scripted(invent)
+    with pytest.raises(LiveUnavailable) as err:
+        env.planner(factory).plan("What is new?", None, env.tools, env.budget())
+    assert err.value.reason is LiveUnavailableReason.INVALID_CITATIONS
+
+
+def test_max_tokens_reached_maps_to_output_limit_and_logs_class_only() -> None:
+    from strands.types.exceptions import MaxTokensReachedException
+
+    env = Env()
+    message = f"Agent has reached an unrecoverable state due to max_tokens {PROVIDER_SECRET}"
+
+    def truncated(tools: dict[str, Any]) -> str:
+        tools["list_boards"]({})
+        raise MaxTokensReachedException(message)
+    factory, _ = scripted(truncated)
+    with pytest.raises(LiveUnavailable) as err:
+        env.planner(factory).plan("hello there", None, env.tools, env.budget())
+    assert err.value.reason is LiveUnavailableReason.OUTPUT_LIMIT
+    assert err.value.reason.value == "LIVE_AI_OUTPUT_LIMIT"
+    assert err.value.__cause__ is None and len(err.value.grounding.boards) == 5
+    entries = [json.loads(line) for line in env.log.getvalue().splitlines()]
+    failure = [e for e in entries if e.get("outcome") == "unavailable"]
+    assert len(failure) == 1
+    assert failure[0]["errorClass"] == "MaxTokensReachedException"
+    assert failure[0]["reasonCategory"] == "LIVE_AI_OUTPUT_LIMIT"
+    log = env.log.getvalue()
+    assert "max_tokens" not in log and "unrecoverable" not in log and PROVIDER_SECRET not in log
+
+
+def test_provider_error_logs_class_name_without_message() -> None:
+    env = Env()
+
+    def boom(tools: dict[str, Any]) -> str:
+        raise RuntimeError(f"ThrottlingException for {PROVIDER_SECRET}")
+    factory, _ = scripted(boom)
+    with pytest.raises(LiveUnavailable):
+        env.planner(factory).plan("hello there", None, env.tools, env.budget())
+    entry = json.loads(env.log.getvalue().splitlines()[-1])
+    assert entry["errorClass"] == "RuntimeError"
+    assert entry["reasonCategory"] == "LIVE_AI_PROVIDER_ERROR"
+    assert "Throttling" not in env.log.getvalue()
+
+
+def test_safe_error_class_rejects_odd_names() -> None:
+    odd = type("Bad name: secret", (Exception,), {})
+    assert sa.safe_error_class(odd()) == "UnknownError"
+    assert sa.safe_error_class(ValueError("x")) == "ValueError"
 
 
 def test_live_deadline_cancels_agent_and_closes_tools() -> None:

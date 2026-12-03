@@ -1,0 +1,15 @@
+{
+  "nightline-dev-data": {
+    "TableName": "nightline-dev-main",
+    "TableArn": "arn:aws:dynamodb:us-east-1:<account-id>:table/nightline-dev-main"
+  },
+  "nightline-dev-backend": {
+    "ApiUrl": "https://kl34zyijm9.execute-api.us-east-1.amazonaws.com/",
+    "MaintenanceFunctionName": "nightline-dev-maintenance",
+    "ExportsOutputFnGetAttHttpApiF5A9A8A7ApiEndpoint082134F8": "https://kl34zyijm9.execute-api.us-east-1.amazonaws.com"
+  },
+  "nightline-dev-frontend": {
+    "AmplifyAppId": "d27nhzl56ov4vd",
+    "AmplifyBranchUrl": "https://main.d27nhzl56ov4vd.amplifyapp.com"
+  }
+}

@@ -26,6 +26,7 @@ const REASON_TEXT: Readonly<Record<string, string>> = {
   LIVE_AI_SDK_UNAVAILABLE: "The live AI component is not available.",
   LIVE_AI_TIMEOUT: "The live AI did not respond in time.",
   LIVE_AI_PROVIDER_ERROR: "The AI provider returned an error.",
+  LIVE_AI_OUTPUT_LIMIT: "The live AI answer was cut off at its length limit.",
   LIVE_AI_INVALID_OUTPUT: "The live AI answer could not be validated.",
   LIVE_AI_INVALID_CITATIONS: "The live AI answer cited posts that could not be verified.",
   LIVE_AI_BUDGET_EXHAUSTED: "The live AI reached its per-request limit.",

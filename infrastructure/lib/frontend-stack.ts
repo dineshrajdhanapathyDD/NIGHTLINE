@@ -102,18 +102,26 @@ export function buildSpec(extraPreBuild: readonly string[] = []): string {
   ].join("\n");
 }
 
-/** Custom-headers YAML (monorepo format) applying the security headers to every path. */
-export function customHeaders(extra: readonly HeaderRule[] = []): string {
+/**
+ * Custom-headers YAML applying the security headers to every path, in one of the two formats
+ * from https://docs.aws.amazon.com/amplify/hosting/userguide/custom-header-YAML-format.html:
+ *
+ * * `monorepo: false` (default, unconnected app deployed by manual zip): top-level
+ *   `customHeaders:`. The live dev deployment showed that monorepo-format rules are not
+ *   served for a manual deployment (docs/evidence/deployment-live.md).
+ * * `monorepo: true` (a repository is connected and built from `frontend/`):
+ *   `applications: - appRoot: frontend` with `customHeaders:` under it.
+ */
+export function customHeaders(extra: readonly HeaderRule[] = [], monorepo = false): string {
   const quote = (v: string): string => `'${v.replace(/'/g, "''")}'`;
+  const pad = monorepo ? "    " : "";
   const rule = (r: HeaderRule): string[] => [
-    `      - pattern: ${quote(r.pattern)}`,
-    "        headers:",
-    ...r.headers.flatMap((h) => [`          - key: ${quote(h.key)}`, `            value: ${quote(h.value)}`]),
+    `${pad}  - pattern: ${quote(r.pattern)}`,
+    `${pad}    headers:`,
+    ...r.headers.flatMap((h) => [`${pad}      - key: ${quote(h.key)}`, `${pad}        value: ${quote(h.value)}`]),
   ];
   return [
-    "applications:",
-    `  - appRoot: ${APP_ROOT}`,
-    "    customHeaders:",
+    ...(monorepo ? ["applications:", `  - appRoot: ${APP_ROOT}`, "    customHeaders:"] : ["customHeaders:"]),
     ...rule({ pattern: "**", headers: SECURITY_HEADERS }),
     ...extra.flatMap(rule),
     "",
@@ -138,21 +146,22 @@ export class FrontendStack extends Stack {
     if (!BRANCH_PATTERN.test(branchName)) throw new ConfigError(`invalid amplifyBranch "${branchName}"`);
 
     const connection = repositoryConnection(props.repository, props.accessTokenSecretName);
+    // Monorepo header format and app root only when Amplify builds from a connected repository.
+    const monorepo = connection.repository !== undefined;
+    const renderHeaders = (extra: readonly HeaderRule[] = []): string => customHeaders(extra, monorepo);
 
     this.app = new CfnApp(this, "App", {
       name: resourceName(config.env, "frontend"),
       description: "NIGHTLINE terminal frontend",
       platform: "WEB",
       buildSpec: buildSpec(),
-      customHeaders: customHeaders(),
+      customHeaders: renderHeaders(),
       customRules: [
         // Order matters: the API proxy must precede the SPA fallback.
         { source: "/api/<*>", target: `${props.apiEndpoint}/<*>`, status: "200" },
         { source: SPA_REWRITE_SOURCE, target: "/index.html", status: "200" },
       ],
-      environmentVariables: [
-        { name: "AMPLIFY_MONOREPO_APP_ROOT", value: APP_ROOT },
-      ],
+      ...(monorepo ? { environmentVariables: [{ name: "AMPLIFY_MONOREPO_APP_ROOT", value: APP_ROOT }] } : {}),
       enableBranchAutoDeletion: false,
       ...connection,
     });
@@ -171,7 +180,7 @@ export class FrontendStack extends Stack {
     // P2: only when -c fileLibraryEnabled=true. Adds no resources, only build/header settings.
     if (config.fileLibraryEnabled) {
       this.library = new OptionalLibrary(this, "FileLibrary", {
-        app: this.app, branch: this.branch, renderHeaders: customHeaders, renderBuildSpec: buildSpec,
+        app: this.app, branch: this.branch, renderHeaders, renderBuildSpec: buildSpec,
         libraryDir: props.libraryDir,
       });
     }
