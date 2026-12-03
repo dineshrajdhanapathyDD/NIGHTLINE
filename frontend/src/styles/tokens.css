@@ -1,0 +1,58 @@
+/*
+ * NIGHTLINE design tokens (Requirements 14.1, 14.2, 14.3).
+ * Tailwind v4 reads the theme from CSS `@theme`, so this file replaces a
+ * `tailwind.config.ts`. Hex values mirror `src/styles/palette.ts`; the contrast
+ * tests in `src/app/tokens.test.ts` check both files stay in sync.
+ */
+@theme {
+  --color-bg: #0a0f0a; /* palette.bg: near-black surface */
+  --color-surface: #111a12; /* palette.surface */
+  --color-primary: #33ff66; /* palette.primary: phosphor green */
+  --color-secondary: #ffb000; /* palette.secondary: amber */
+  --color-text: #c8f7d0; /* palette.text: soft green body */
+  --color-text-bright: #e8f0e8; /* palette.textBright: off-white */
+  --color-text-muted: #8fb89a; /* palette.textMuted */
+  --color-border: #3a8a4f; /* palette.border: subtle green */
+  --color-error: #ff6b6b; /* palette.error: muted red */
+  --color-info: #5fd7e6; /* palette.info: cyan */
+  --color-focus: #ffb000; /* palette.focus */
+
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-mono);
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

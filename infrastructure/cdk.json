@@ -1,0 +1,8 @@
+{
+  "app": "npm run build --silent && node dist/bin/nightline.js",
+  "watch": {
+    "include": ["bin/**", "lib/**"],
+    "exclude": ["dist", "cdk.out", "node_modules", "test"]
+  },
+  "context": {}
+}

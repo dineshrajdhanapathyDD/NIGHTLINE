@@ -1,5 +1,10 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "12.2 Write property test for command round trips": {
+      "status": "passed",
+      "lastRunTimestamp": 1796275408304
+    }
+  },
   "executionHistory": {
     "1. Scaffold repository and toolchains": [
       {
@@ -11,6 +16,11 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270513759
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796271711815
       }
     ],
     "2.1 Implement config loader, Safe_Error catalog, request IDs, and structured logging": [
@@ -18,6 +28,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270492056
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796271726994
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796272168821
       }
     ],
     "2.2 Implement IDs, UTC time, and signed opaque cursors": [
@@ -25,6 +45,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270492639
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275154858
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275719064
       }
     ],
     "3.1 Implement entity models, validators, and allowlisted public serializers": [
@@ -32,6 +62,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270492860
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275156091
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275721308
       }
     ],
     "4. Create deterministic sample data fixtures": [
@@ -39,6 +79,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493055
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796271728339
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796272169887
       }
     ],
     "5.1 Define repository ports and the in-memory adapter": [
@@ -46,6 +96,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493180
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275736716
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796276189019
       }
     ],
     "5.2 Implement the DynamoDB adapter for sessions, boards, posts, idempotency, rates, and counters": [
@@ -53,6 +113,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493303
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796276205370
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279060170
       }
     ],
     "5.3 Implement the bounded search repository and snapshot cursor": [
@@ -60,6 +130,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493430
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279071709
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279882404
       }
     ],
     "6.1 Implement IdentityService, secret provider, and demo policy": [
@@ -67,6 +147,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493592
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279072989
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279883291
       }
     ],
     "7.1 Implement BoardService, ThreadService, PostService, SearchService, and idempotency": [
@@ -74,6 +164,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493743
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279903860
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281233809
       }
     ],
     "7.4 Implement per-session fixed-window rate limiter": [
@@ -81,6 +181,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270493875
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281248137
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281806890
       }
     ],
     "7.6 Implement StatusService and MaintenanceService seed and bounded reconciliation": [
@@ -88,6 +198,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494015
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281819406
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796284515102
       }
     ],
     "8.1 Implement the shared HTTP pipeline": [
@@ -95,6 +215,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494155
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796284521203
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285390052
       }
     ],
     "8.2 Implement session, community-read, community-write, and maintenance handlers": [
@@ -102,6 +232,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494277
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285406410
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285985059
       }
     ],
     "9. Checkpoint - backend core": [
@@ -109,6 +249,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494407
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285992319
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796286106528
       }
     ],
     "10.1 Implement ToolBudget and P0 tool adapters": [
@@ -116,6 +266,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494537
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796286121594
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796288615829
       }
     ],
     "10.2 Implement labeled-channel prompt builder and citation validator": [
@@ -123,6 +283,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494656
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796288627663
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796290785944
       }
     ],
     "10.3 Implement the deterministic fallback engine": [
@@ -130,6 +300,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494778
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796288628131
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796290786427
       }
     ],
     "10.5 Implement the Strands Bedrock adapter and model verification job": [
@@ -137,6 +317,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270494911
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796290799041
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796291561670
       }
     ],
     "10.6 Implement the Sysop orchestrator and handler": [
@@ -144,6 +334,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495040
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796291569306
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796292111395
       }
     ],
     "11.1 Implement validated public config, design tokens, router, and not-found route": [
@@ -151,6 +351,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495164
+      },
+      {
+        "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796271728837
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275138300
       }
     ],
     "11.2 Implement the typed API client": [
@@ -158,6 +368,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495375
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275156644
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275719541
       }
     ],
     "12.1 Implement the pure command grammar, parser, and formatter": [
@@ -165,6 +385,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495489
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275157245
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275720566
       }
     ],
     "13.1 Implement local repository, local search, and TypeScript deterministic fallback": [
@@ -172,6 +402,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495623
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796276205707
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279059179
       }
     ],
     "14.1 Implement TerminalWindow, TerminalHeader, TerminalPrompt, CommandHistory, and state contexts": [
@@ -179,6 +419,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495740
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279904244
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281234538
       }
     ],
     "15.1 Implement ConnectionScreen, guest and demo entry, restore, and logout": [
@@ -186,6 +436,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495860
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281248983
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281807631
       }
     ],
     "16.1 Implement BoardList, BoardCard, and MessageThread": [
@@ -193,6 +453,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270495994
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281820135
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796284514385
       }
     ],
     "16.2 Implement MessageComposer for roots and replies": [
@@ -200,6 +470,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496120
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796284521986
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285387775
       }
     ],
     "16.3 Implement search and profile views and wire commands to routes": [
@@ -207,6 +487,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496242
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285405474
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285983912
       }
     ],
     "17.1 Implement SysopPanel and SysopResponse": [
@@ -214,6 +504,11 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496369
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796292121193
       }
     ],
     "18.1 Implement CDK app config, naming, tags, and data stack": [
@@ -221,6 +516,16 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496486
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796286122761
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796288616894
       }
     ],
     "18.2 Implement backend stack": [
@@ -228,6 +533,11 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270496603
+      },
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796292120106
       }
     ],
     "18.3 Implement frontend Amplify stack": [
@@ -375,6 +685,97 @@
         "executionId": "0f3ee41d-ced6-4aef-a12b-797cede58903",
         "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
         "timestamp": 1796270499430
+      }
+    ],
+    "2. Backend shared foundations": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275719255
+      }
+    ],
+    "11. Frontend foundation": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275719700
+      }
+    ],
+    "12. Command parser and formatter": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275720934
+      }
+    ],
+    "3. Domain models, validation, and public serializers": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796275721482
+      }
+    ],
+    "13. Local_Mode adapters": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279059549
+      }
+    ],
+    "5. Repository ports and DynamoDB single-table adapters": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279882760
+      }
+    ],
+    "6. Identity service and secure sessions": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796279883526
+      }
+    ],
+    "14. Accessible terminal shell": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281234663
+      }
+    ],
+    "15. Connection screen, entry, and session lifecycle UI": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796281807759
+      }
+    ],
+    "7. Community, rate, status, and maintenance services": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796284515273
+      }
+    ],
+    "16. Community UI": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285984505
+      }
+    ],
+    "8. Lambda transport handlers": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796285985186
+      }
+    ],
+    "10. Grounded Sysop with Strands, Bedrock, and deterministic fallback": [
+      {
+        "executionId": "7acdb43f-21b4-4fba-90a2-84c63dd670e1",
+        "chatSessionId": "sess_c8a3f909-e247-4310-ae6d-687adf28560b",
+        "timestamp": 1796292111686
       }
     ]
   }

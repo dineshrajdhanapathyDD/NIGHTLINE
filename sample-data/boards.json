@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "boards": [
+    {
+      "boardId": "TECH_TALK",
+      "name": "Tech Talk",
+      "description": "Hardware, software, terminals, and the craft of building tools that keep working.",
+      "status": "active",
+      "createdAt": "2025-03-01T00:00:00.000Z"
+    },
+    {
+      "boardId": "CLOUD_LAB",
+      "name": "Cloud Lab",
+      "description": "Serverless, infrastructure as code, and field notes from running workloads in the cloud.",
+      "status": "active",
+      "createdAt": "2025-03-01T00:00:00.000Z"
+    },
+    {
+      "boardId": "AI_FRONTIER",
+      "name": "AI Frontier",
+      "description": "Language models, agents, evaluation, and the practical edges of applied AI.",
+      "status": "active",
+      "createdAt": "2025-03-01T00:00:00.000Z"
+    },
+    {
+      "boardId": "RETRO_CORNER",
+      "name": "Retro Corner",
+      "description": "Vintage machines, BBS history, ANSI art, and keeping old hardware alive.",
+      "status": "active",
+      "createdAt": "2025-03-01T00:00:00.000Z"
+    },
+    {
+      "boardId": "COMMUNITY",
+      "name": "Community",
+      "description": "Introductions, meetups, board etiquette, and general conversation.",
+      "status": "active",
+      "createdAt": "2025-03-01T00:00:00.000Z"
+    }
+  ]
+}

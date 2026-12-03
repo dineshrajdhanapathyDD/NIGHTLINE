@@ -1,0 +1,48 @@
+/*
+ * Optional CRT decoration (design 13.5; Requirements 1.6, 1.7, 14.9).
+ * Effects are overlays with pointer-events: none, so they never change layout,
+ * focus, selection, or input. Animation runs only when CRT is on and the user
+ * has not requested reduced motion. Flicker is a slow opacity drift (one cycle
+ * per 4 s), well below three flashes per second.
+ */
+.nl-crt {
+  position: relative;
+}
+
+.nl-crt[data-crt="on"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0) 0,
+    rgb(0 0 0 / 0) 2px,
+    rgb(0 0 0 / 0.12) 3px,
+    rgb(0 0 0 / 0) 4px
+  );
+}
+
+.nl-crt[data-crt="on"][data-motion="full"]::after {
+  animation: nl-crt-drift 4s ease-in-out infinite;
+}
+
+.nl-crt[data-crt="on"][data-motion="full"] .nl-cursor {
+  animation: nl-cursor-blink 1.2s steps(1, end) infinite;
+}
+
+@keyframes nl-crt-drift {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes nl-cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
