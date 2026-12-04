@@ -192,9 +192,11 @@
 
         <!-- Edges: Bedrock -->
         <mxCell id="e-strands-bedrock" value="Converse, only when live AI is verified" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=1;exitY=0.8;entryX=0.5;entryY=0;strokeColor=#01A88D;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="sysop-strands" target="bedrock">
-          <mxGeometry relative="1" as="geometry">
+          <mxGeometry x="0.45" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1490" y="444" />
+              <mxPoint x="960" y="444" />
+              <mxPoint x="960" y="490" />
+              <mxPoint x="1490" y="490" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -208,8 +210,13 @@
         </mxCell>
 
         <!-- Edges: logs -->
-        <mxCell id="e-api-logs" value="access logs&lt;br&gt;(no headers, bodies, IPs)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#E7157B;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="apigw" target="cloudwatch">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e-api-logs" value="access logs&lt;br&gt;(no headers, bodies, IPs)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0;exitY=0.75;entryX=0;entryY=0.5;strokeColor=#E7157B;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="apigw" target="cloudwatch">
+          <mxGeometry x="0.4" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="375" />
+              <mxPoint x="490" y="640" />
+            </Array>
+          </mxGeometry>
         </mxCell>
         <mxCell id="e-lambdas-logs" value="StructuredLogger&lt;br&gt;+ EMF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;exitX=0;exitY=0.82;entryX=1;entryY=0.5;strokeColor=#E7157B;fontSize=10;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="lambdas" target="cloudwatch">
           <mxGeometry relative="1" as="geometry" />

@@ -103,6 +103,8 @@ Single-Region serverless app. A React terminal client is hosted on Amplify Hosti
 
 A draw.io diagram of the deployed `dev` stacks, with the Kiro dev-time lane, is in [`docs/architecture.drawio`](docs/architecture.drawio) (open it in diagrams.net or the draw.io desktop app).
 
+![NIGHTLINE architecture](docs/architecture.png)
+
 ```mermaid
 flowchart LR
   browser["Browser<br/>React terminal"] --> amplify["Amplify Hosting<br/>SPA + /api/* proxy"]

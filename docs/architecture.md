@@ -2,7 +2,7 @@
 
 This document describes the system as the code implements it. Each section names its source files. Where the code differs from `.kiro/specs/nightline/design.md`, the difference is stated. The HTTP contract is in `docs/api.md`.
 
-Diagram of the deployed `dev` environment (CDK stacks, request path, Sysop, secrets, logs, and the Kiro dev-time lane): [`architecture.drawio`](architecture.drawio). Open it in diagrams.net or the draw.io desktop app.
+Diagram of the deployed `dev` environment (CDK stacks, request path, Sysop, secrets, logs, and the Kiro dev-time lane): [`architecture.drawio`](architecture.drawio) (PNG export: [`architecture.png`](architecture.png)). Open it in diagrams.net or the draw.io desktop app.
 
 ## Verified versus planned
 
