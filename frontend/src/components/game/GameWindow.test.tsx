@@ -69,6 +69,7 @@ describe("GameWindow", () => {
     await guess("5831");
     const result = screen.getByTestId("game-result");
     expect(result.textContent).toContain("You broke the code in 2 attempts.");
+    expect(result.className).toContain("nl-result-won");
     expect(document.activeElement).toBe(result);
     expect((screen.getByLabelText("Guess") as HTMLInputElement).disabled).toBe(true);
   });
@@ -85,6 +86,7 @@ describe("GameWindow", () => {
     const result = screen.getByTestId("game-result");
     expect(result.textContent).toContain("NO CARRIER");
     expect(result.textContent).toContain("The code was 5831.");
+    expect(result.className).toContain("nl-result-lost");
     expect(document.activeElement).toBe(result);
     expect(attempts()).toBe(`Attempts remaining: 0 of ${MAX_ATTEMPTS}`);
     expect(history()).toHaveLength(MAX_ATTEMPTS);

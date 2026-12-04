@@ -30,7 +30,8 @@ interface Setup {
   path?: string;
 }
 
-function setup({ config = BASE, client, prefs = new Map(), path = "/terminal" }: Setup = {}) {
+/** Renders the app without assuming the shell prompt is present (it is absent on `/sysop`). */
+function mount({ config = BASE, client, prefs = new Map(), path = "/terminal" }: Setup = {}) {
   const api = client ?? createLocalApiClient({ storage: createMemoryStorage() });
   const router = createMemoryRouter(buildRoutes(config), { initialEntries: [path] });
   const storage = { getItem: (k: string) => prefs.get(k) ?? null, setItem: (k: string, v: string) => void prefs.set(k, v) };
@@ -44,6 +45,11 @@ function setup({ config = BASE, client, prefs = new Map(), path = "/terminal" }:
       </SessionProvider>
     </FeatureProvider>,
   );
+  return { user, router, prefs };
+}
+
+function setup(options: Setup = {}) {
+  const { user, router, prefs } = mount(options);
   const input = screen.getByRole("textbox", { name: "Command" });
   const log = screen.getByRole("log", { name: "Terminal transcript" });
   async function submit(text: string) {
@@ -93,7 +99,8 @@ describe("terminal prompt", () => {
     expect(within(log).getAllByRole("listitem")).toHaveLength(entriesBefore);
     for (let i = 0; i < HISTORY_LIMIT; i += 1) await user.keyboard("{ArrowDown}");
     expect(input.value).toBe("");
-  }, 30_000);
+    // 52 SEARCH navigations take about 30 s in jsdom on this machine; the limit guards hangs, not speed.
+  }, 60_000);
 
   it("preserves invalid input and shows the syntax and closest suggestion", async () => {
     const { input, log, submit } = setup();
@@ -135,9 +142,10 @@ describe("command execution", () => {
   });
 
   it("renders markup in user input as literal text", async () => {
+    // SEARCH keeps the shell transcript on screen (SYSOP opens /sysop, which has its own transcript).
     const { log, submit } = setup();
     const payload = '<img src=x onerror="alert(1)"> <b>bold</b>';
-    await submit(`SYSOP ${payload}`);
+    await submit(`SEARCH ${payload}`);
     expect(log.textContent).toContain(payload);
     expect(document.querySelector("img")).toBeNull();
     expect(log.querySelector("b")).toBeNull();
@@ -227,6 +235,115 @@ describe("terminal header and shell", () => {
     const labels = within(nav).getAllByRole("link").map((a) => a.textContent);
     expect(labels).toEqual(["Connect", "Terminal", "Boards", "Search", "Sysop", "Profile"]);
     expect(within(nav).getByRole("link", { name: "Boards" }).getAttribute("aria-current")).toBe("page");
+  });
+});
+
+describe("responsive navigation and page transition", () => {
+  it("collapses behind a labeled disclosure that Escape closes, returning focus to it", async () => {
+    const { user } = setup({ path: "/boards" });
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const toggle = within(nav).getByRole("button", { name: /^Menu/ });
+    const listId = toggle.getAttribute("aria-controls");
+    expect(listId).toBeTruthy();
+    expect(document.getElementById(listId ?? "")?.tagName).toBe("UL");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.className).toContain("min-h-11");
+    expect(toggle.textContent).toContain("Boards");
+
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    within(nav).getByRole("link", { name: "Search" }).focus();
+    await user.keyboard("{Escape}");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it("closes the menu when a link is chosen and still reaches every item", async () => {
+    const { user, router } = setup({ path: "/boards" });
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const toggle = within(nav).getByRole("button", { name: /^Menu/ });
+    await user.click(toggle);
+    await user.click(within(nav).getByRole("link", { name: "Sysop" }));
+    expect(router.state.location.pathname).toBe("/sysop");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("wraps the routed page in the page transition inside main", () => {
+    setup({ path: "/boards" });
+    const wrapper = screen.getByTestId("page-transition");
+    expect(screen.getByRole("main").contains(wrapper)).toBe(true);
+    expect(within(wrapper).getByRole("heading", { level: 1, name: "Boards" })).toBeTruthy();
+    expect(screen.getByTestId("terminal-shell").dataset.crt).toBe("on");
+  });
+});
+
+describe("one prompt per page", () => {
+  it("renders only the Sysop input on /sysop and keeps the shell chrome", async () => {
+    mount({ client: await signedInClient(), path: "/sysop" });
+    const question = await screen.findByRole("textbox", { name: "Question" });
+    expect(screen.getAllByRole("textbox")).toEqual([question]);
+    expect(screen.queryByRole("textbox", { name: "Command" })).toBeNull();
+    expect(screen.queryByRole("form", { name: "Command line" })).toBeNull();
+    expect(screen.queryByRole("log", { name: "Terminal transcript" })).toBeNull();
+    expect(screen.queryByText(/Transcript empty/)).toBeNull();
+    // The page's own transcript is the only log, and it is polite.
+    const logs = screen.getAllByRole("log");
+    expect(logs.map((l) => l.getAttribute("aria-label"))).toEqual(["Sysop transcript"]);
+    expect(logs[0]?.getAttribute("aria-live")).toBe("polite");
+
+    // Shell chrome stays: skip link, header, nav, CRT toggle, page transition inside main.
+    expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe("#main");
+    expect(screen.getByRole("main").id).toBe("main");
+    expect(screen.getByTestId("session-identity").textContent).toContain("NightOwl");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByRole("link", { name: "Sysop" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("button", { name: /CRT effects/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("main").contains(screen.getByTestId("page-transition"))).toBe(true);
+
+    // 44px targets still hold for every control on the page.
+    for (const control of [...screen.getAllByRole("button"), ...screen.getAllByRole("textbox")]) {
+      expect(control.className).toContain("min-h-11");
+    }
+  });
+
+  it("hides the shell prompt on /sysop without a session as well", () => {
+    mount({ path: "/sysop" });
+    expect(screen.queryByRole("textbox", { name: "Command" })).toBeNull();
+    expect(screen.queryByRole("log", { name: "Terminal transcript" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Primary" })).toBeTruthy();
+  });
+
+  it.each(["/terminal", "/boards", "/search", "/profile"])("renders exactly one shell prompt on %s", (path) => {
+    mount({ path });
+    expect(screen.getAllByRole("textbox", { name: "Command" })).toHaveLength(1);
+    expect(screen.getAllByRole("form", { name: "Command line" })).toHaveLength(1);
+    expect(screen.getByRole("log", { name: "Terminal transcript" }).getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("hands a SYSOP question to the Sysop page, then restores the shell prompt and transcript elsewhere", async () => {
+    const { user, router, submit } = setup({ client: await signedInClient() });
+    await screen.findByTestId("session-identity");
+    const payload = 'what is new? <img src=x onerror="alert(1)">';
+    await submit(`SYSOP ${payload}`);
+    expect(router.state.location.pathname).toBe("/sysop");
+
+    // The handed question is submitted once and shown as literal text in the Sysop transcript.
+    const userLine = await screen.findByTestId("sysop-user-line");
+    expect(userLine.textContent).toContain(payload);
+    expect(await screen.findByTestId("sysop-response", {}, { timeout: 3000 })).toBeTruthy();
+    expect(screen.getAllByTestId("sysop-user-line")).toHaveLength(1);
+    expect(document.querySelector("img")).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "Command" })).toBeNull();
+    // Router state is cleared so a reload or back navigation does not resend.
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+
+    // Leaving /sysop brings back the shell prompt with its earlier transcript.
+    await user.click(within(screen.getByRole("navigation", { name: "Primary" })).getByRole("link", { name: "Boards" }));
+    expect(router.state.location.pathname).toBe("/boards");
+    expect(screen.getByRole("textbox", { name: "Command" })).toBeTruthy();
+    const log = screen.getByRole("log", { name: "Terminal transcript" });
+    expect(log.textContent).toContain(`SYSOP ${payload}`);
+    expect(log.textContent).toContain("Opening the Sysop.");
   });
 });
 

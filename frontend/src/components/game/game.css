@@ -1,0 +1,78 @@
+/*
+ * CODEBREAKER door-game frame (GameWindow). Decoration only: no layout
+ * change, focus ring untouched, and every animation is off under reduced
+ * motion (the component also omits the animation classes then).
+ */
+.nl-door-frame {
+  border-style: double;
+  border-width: 3px;
+  box-shadow:
+    0 0 0 1px var(--color-border-subtle),
+    0 0 24px var(--color-glow-soft),
+    inset 0 0 18px var(--color-glow-soft);
+}
+
+/* Keypad keys: phosphor glow on hover, focus, and press, on top of nl-btn. */
+.nl-key {
+  font-weight: 700;
+  color: var(--color-primary);
+  text-shadow: 0 0 4px var(--color-glow-soft);
+}
+
+.nl-key:hover:not(:disabled),
+.nl-key:focus-visible {
+  text-shadow: 0 0 8px var(--color-glow);
+  box-shadow:
+    0 0 14px var(--color-glow),
+    inset 0 0 10px var(--color-glow-soft);
+}
+
+.nl-key:active:not(:disabled) {
+  background-color: var(--color-glow);
+  color: var(--color-text-bright);
+}
+
+/* Result transitions: one short pass each, no flashing. */
+.nl-result-won {
+  animation: nl-door-won 300ms ease-out both;
+}
+
+.nl-result-lost {
+  animation: nl-door-lost 300ms ease-out both;
+}
+
+@keyframes nl-door-won {
+  from {
+    opacity: 0;
+    box-shadow: 0 0 0 var(--color-glow);
+  }
+  60% {
+    opacity: 1;
+    box-shadow: 0 0 24px var(--color-glow);
+  }
+  to {
+    box-shadow: 0 0 10px var(--color-glow-soft);
+  }
+}
+
+@keyframes nl-door-lost {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translateX(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-result-won,
+  .nl-result-lost {
+    animation: none;
+  }
+}

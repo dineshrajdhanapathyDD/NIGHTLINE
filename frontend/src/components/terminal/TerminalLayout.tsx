@@ -1,4 +1,5 @@
-import { Outlet } from "react-router";
+import { Outlet, useLocation } from "react-router";
+import { PageTransition } from "../fx/PageTransition";
 import { navigationItems, useFeatures } from "../../lib/state/feature";
 import { useSession } from "../../lib/state/session";
 import { useTerminal } from "../../lib/state/terminal";
@@ -11,8 +12,23 @@ import { useCommandRunner, useLogout } from "./useCommandRunner";
 import { useReducedMotion } from "./useReducedMotion";
 
 /**
+ * Routes whose page provides its own command input and transcript. The shell
+ * transcript and prompt are not rendered there, so the page has one prompt.
+ * The terminal state (transcript, history, draft) is kept and reappears on
+ * the next route.
+ */
+const OWN_PROMPT_PATHS: ReadonlySet<string> = new Set(["/sysop"]);
+
+/** Whether the shell transcript and command prompt render on this path. */
+function hasShellPrompt(pathname: string): boolean {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return !OWN_PROMPT_PATHS.has(normalized);
+}
+
+/**
  * Route layout that wraps every page in the terminal shell: skip link,
- * persistent header and navigation, the routed page, transcript, and prompt.
+ * persistent header and navigation, the routed page, transcript, and prompt
+ * (except on routes in `OWN_PROMPT_PATHS`).
  */
 export function TerminalLayout() {
   const { config } = useFeatures();
@@ -21,9 +37,16 @@ export function TerminalLayout() {
   const reducedMotion = useReducedMotion();
   const run = useCommandRunner();
   const logout = useLogout();
+  const { pathname } = useLocation();
+  const showShellPrompt = hasShellPrompt(pathname);
 
   return (
-    <div className="flex min-h-screen flex-col bg-bg font-mono text-text">
+    <div
+      className="nl-crt flex min-h-screen min-w-0 flex-col bg-bg font-mono text-text"
+      data-crt={terminal.crtEnabled ? "on" : "off"}
+      data-motion={reducedMotion ? "reduce" : "full"}
+      data-testid="terminal-shell"
+    >
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:inline-flex focus:min-h-11 focus:items-center focus:bg-surface focus:px-4"
@@ -40,15 +63,21 @@ export function TerminalLayout() {
       />
       <TerminalNav items={navigationItems(config, session?.role ?? null)} />
       <TerminalWindow crtEnabled={terminal.crtEnabled} reducedMotion={reducedMotion}>
-        <Outlet />
-        <CommandHistory entries={terminal.transcript} config={config} />
-        <TerminalPrompt
-          value={terminal.input}
-          history={terminal.history}
-          error={terminal.promptError}
-          onChange={terminal.setInput}
-          onSubmit={run}
-        />
+        <PageTransition transitionKey={pathname}>
+          <Outlet />
+        </PageTransition>
+        {showShellPrompt && (
+          <>
+            <CommandHistory entries={terminal.transcript} config={config} />
+            <TerminalPrompt
+              value={terminal.input}
+              history={terminal.history}
+              error={terminal.promptError}
+              onChange={terminal.setInput}
+              onSubmit={run}
+            />
+          </>
+        )}
       </TerminalWindow>
     </div>
   );

@@ -12,6 +12,7 @@ import { createMemoryStorage } from "../../lib/local/repository";
 import { FeatureProvider } from "../../lib/state/feature";
 import { SessionProvider } from "../../lib/state/session";
 import { TerminalProvider } from "../../lib/state/terminal";
+import { WELCOME_TEXT } from "./TerminalHome";
 
 const BASE: AppConfig = {
   apiBaseUrl: null,
@@ -52,7 +53,7 @@ function setup(config: AppConfig = BASE, client: ApiClient = localClient()) {
 }
 
 function quickLinkLabels(): string[] {
-  const nav = screen.getByRole("navigation", { name: "Quick links" });
+  const nav = screen.getByRole("navigation", { name: "Main menu" });
   return within(nav)
     .getAllByRole("link")
     .map((a) => a.textContent ?? "");
@@ -65,6 +66,17 @@ describe("TerminalHome", () => {
     setup();
     expect(screen.getByRole("heading", { level: 1, name: "NIGHTLINE Terminal" })).toBeTruthy();
     expect(screen.getByText("Type HELP for commands, or pick an area below.")).toBeTruthy();
+    // TypingText keeps the full welcome available to assistive tech while it types.
+    expect(screen.getByTestId("terminal-welcome").textContent).toContain(WELCOME_TEXT);
+  });
+
+  it("numbers the menu and shows each area's command", () => {
+    setup();
+    const nav = screen.getByRole("navigation", { name: "Main menu" });
+    const items = within(nav).getAllByRole("listitem");
+    expect(items[0]?.textContent).toMatch(/^\[01\]Boards/);
+    expect(items[0]?.textContent).toContain("BOARDS");
+    expect(items[1]?.textContent).toContain("SEARCH");
   });
 
   it("lists every command from COMMAND_HELP with availability, outside the transcript", () => {
@@ -103,7 +115,7 @@ describe("TerminalHome", () => {
 
   it("quick links navigate to their areas and meet the 44px target", async () => {
     const { router, user } = setup();
-    const nav = screen.getByRole("navigation", { name: "Quick links" });
+    const nav = screen.getByRole("navigation", { name: "Main menu" });
     for (const link of within(nav).getAllByRole("link")) expect(link.className).toContain("min-h-11");
     await user.click(within(nav).getByRole("link", { name: "Search" }));
     expect(router.state.location.pathname).toBe("/search");

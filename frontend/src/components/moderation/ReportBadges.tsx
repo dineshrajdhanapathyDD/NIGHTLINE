@@ -19,7 +19,7 @@ const BADGE = "inline-flex items-center px-2 py-1";
 
 export const BADGE_CLASSES = {
   userReport: `${BADGE} border border-solid border-info text-info`,
-  advisory: `${BADGE} border-2 border-double border-secondary font-bold text-secondary`,
+  advisory: `${BADGE} border-2 border-double border-warning font-bold text-warning`,
   open: `${BADGE} border-2 border-solid border-text-bright font-bold text-text-bright`,
   reviewed: `${BADGE} border border-dashed border-border text-text-muted`,
 } as const;

@@ -2,8 +2,10 @@ import { useCallback } from "react";
 import { Link, useParams } from "react-router";
 import { BOARD_IDS, type Board, type BoardId, type Page, type Post } from "../../lib/api/schemas";
 import { useFeatures } from "../../lib/state/feature";
+import { isNewActivity, newestTimestamp } from "./activity";
 import { BoardStats } from "./BoardCard";
-import { BUTTON_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
+import { AsciiRule, BoardTag, NewTag } from "./retro";
+import { BUTTON_CLASS, CARD_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
 import { Timestamp } from "./Timestamp";
 import { useLatestLoad } from "./useLatestLoad";
 
@@ -47,6 +49,39 @@ export function BoardDetail({ pageSize }: BoardDetailProps) {
   return <BoardDetailView key={boardId} boardId={boardId} pageSize={pageSize} />;
 }
 
+/**
+ * Bulletin listing of root discussions. NEW is relative to the newest post
+ * loaded on this page (`activity.ts`); the board response has no server time.
+ */
+function PostListing({ posts }: { readonly posts: readonly Post[] }) {
+  const reference = newestTimestamp(posts.map((post) => post.createdAt));
+  return (
+    <ol className="flex flex-col gap-2" aria-label="Recent discussions">
+      {posts.map((post, index) => (
+        <li key={post.postId} className={`${CARD_CLASS} flex min-w-0 gap-3 p-3`} data-testid="board-post">
+          <span aria-hidden="true" className="shrink-0 pt-3 text-text-muted">
+            {String(index + 1).padStart(3, "0")}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-3">
+              <Link
+                to={`/threads/${encodeURIComponent(post.postId)}`}
+                className={`${LINK_CLASS} min-w-0 break-words text-primary`}
+              >
+                {post.title}
+              </Link>
+              {isNewActivity(post.createdAt, reference) && <NewTag />}
+            </div>
+            <p className="break-words text-text-muted">
+              by <span className="text-warning">{post.handle}</span> at <Timestamp value={post.createdAt} />
+            </p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function BoardDetailView({ boardId, pageSize }: { readonly boardId: BoardId; readonly pageSize?: number }) {
   const { client } = useFeatures();
   const load = useCallback(
@@ -72,9 +107,13 @@ function BoardDetailView({ boardId, pageSize }: { readonly boardId: BoardId; rea
 
   return (
     <section aria-labelledby="board-title" aria-busy={state.status === "loading"} className="flex flex-col gap-4">
-      <h1 id="board-title" className="text-2xl text-primary">
-        {state.status === "ready" ? state.data.board.name : boardId}
-      </h1>
+      <div>
+        <BoardTag boardId={boardId} />
+        <h1 id="board-title" className="text-2xl text-primary">
+          {state.status === "ready" ? state.data.board.name : boardId}
+        </h1>
+        <AsciiRule char="=" className="mt-2" />
+      </div>
       {state.status === "loading" && (
         <p role="status" className="text-text-muted">
           Loading board...
@@ -99,18 +138,7 @@ function BoardDetailView({ boardId, pageSize }: { readonly boardId: BoardId; rea
               </Link>
             </div>
           ) : (
-            <ol className="flex flex-col gap-2" aria-label="Recent discussions">
-              {state.data.posts.map((post) => (
-                <li key={post.postId} className="border border-border p-3" data-testid="board-post">
-                  <Link to={`/threads/${encodeURIComponent(post.postId)}`} className="inline-flex min-h-11 items-center break-words">
-                    {post.title}
-                  </Link>
-                  <p className="text-text-muted">
-                    by <span className="text-secondary">{post.handle}</span> at <Timestamp value={post.createdAt} />
-                  </p>
-                </li>
-              ))}
-            </ol>
+            <PostListing posts={state.data.posts} />
           )}
           {state.data.page.hasMore && state.more.status !== "error" && (
             <div>

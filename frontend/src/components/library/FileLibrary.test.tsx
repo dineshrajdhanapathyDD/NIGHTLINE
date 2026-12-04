@@ -63,6 +63,9 @@ describe("FileLibrary", () => {
     expect(guide.getByText("2.3 KiB (2,316 bytes)")).toBeTruthy();
     expect(guide.getByText(GUIDE)).toBeTruthy();
     expect(guide.getByText(/Connecting, boards and threads/)).toBeTruthy();
+    // Archive listing line: filename, exact size, availability.
+    expect(guide.getByTestId("library-listing").textContent).toBe("NIGHTLINE-USER-GUIDE.TXT2,316 bytesAVAILABLE");
+    expect(guide.getByTestId("library-integrity").textContent).toContain("size and SHA-256 match");
   });
 
   it("labels hash mismatch, size mismatch, 404, and network failure UNAVAILABLE with no download link", async () => {
@@ -83,6 +86,7 @@ describe("FileLibrary", () => {
       expect(await item.findByText(UNAVAILABLE)).toBeTruthy();
       expect(item.queryByRole("link")).toBeNull();
       expect(item.queryByText("AVAILABLE")).toBeNull();
+      expect(item.getByTestId("library-integrity").textContent).toContain("not verified");
     }
     expect(screen.getAllByRole("link", { name: /^Download/ })).toHaveLength(1);
   });

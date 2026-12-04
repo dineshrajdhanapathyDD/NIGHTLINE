@@ -13,19 +13,22 @@ A custom semantic React terminal (no xterm.js, no canvas). It should feel like a
 
 | Token | Hex | Use |
 |---|---|---|
-| `bg` | `#0a0f0a` | Page background (near-black) |
-| `surface` | `#111a12` | Inputs, panels |
-| `primary` | `#33ff66` | Phosphor green headings, links, accents |
-| `secondary` | `#ffb000` | Amber accents, current nav item, warnings |
-| `text` | `#c8f7d0` | Body text (soft green) |
-| `textBright` | `#e8f0e8` | Off-white emphasis, input text |
-| `textMuted` | `#8fb89a` | Loading lines, metadata |
-| `border` | `#3a8a4f` | Control and panel borders |
+| `bg` | `#050907` | Page background (near-black, green cast) |
+| `surface` | `#0a120d` | Inputs, panels |
+| `primary` | `#39ff78` | Phosphor green headings, links, current nav item, accents |
+| `secondary` | `#83c99a` | Soft green secondary accents (same value as `text`) |
+| `text` | `#83c99a` | Body text |
+| `textBright` | `#e6f2ea` | Off-white emphasis, input text |
+| `textMuted` | `#789782` | Loading lines, metadata |
+| `warning` | `#ffbf47` | Amber accents, handles, roles, warnings, UNAVAILABLE |
+| `border` | `#3a8f57` | Control and meaningful panel borders |
 | `error` | `#ff6b6b` | Muted red errors |
 | `info` | `#5fd7e6` | Cyan informational notices |
-| `focus` | `#ffb000` | 3px `:focus-visible` outline |
+| `focus` | `#ffbf47` | 3px `:focus-visible` outline |
 
-Use Tailwind classes from these tokens (`text-primary`, `border-border`, `bg-surface`). Do not add raw hex colours in components.
+Decorative tokens (`decorative` in `palette.ts`, translucent, no contrast requirement): `border-subtle`, `glow`, `glow-soft`, `glow-warning`, `grid`. Use them only for non-essential panel edges, glows, and the CRT grid. A control's boundary must always use `border` (or another ≥3:1 token), never a decorative token; `tokens.test.ts` checks that decorative values are translucent and that `BUTTON_CLASS`/`FIELD_CLASS` use `border-border`.
+
+Use Tailwind classes from these tokens (`text-primary`, `border-border`, `bg-surface`, `text-warning`). Do not add raw hex colours in components. Amber used to be `secondary`; it is now `warning`.
 
 Contrast (WCAG 2.2 AA, enforced by `tokens.test.ts`): every text token is at least 4.5:1 on `bg` and `surface`; `border` and `focus` are at least 3:1. A new token or colour pairing needs a matching test entry.
 
@@ -35,12 +38,15 @@ Font stack: `"JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, monos
 
 | Area | Location | Components |
 |---|---|---|
-| Shell | `components/terminal/` | `TerminalLayout` (skip link, header, nav, window, transcript, prompt), `TerminalHeader`, `TerminalNav`, `TerminalWindow`, `TerminalPrompt`, `CommandHistory`, `ConnectionScreen`, `useCommandRunner`, `useReducedMotion`, `terminal.css` |
+| Shell | `components/terminal/` | `TerminalLayout` (CRT shell root, skip link, header, nav, window, page transition, transcript, prompt), `TerminalHeader`, `TerminalNav`, `TerminalWindow`, `TerminalPrompt`, `CommandHistory`, `ConnectionScreen`, `useCommandRunner`, `useReducedMotion`, `terminal.css` |
 | Community | `components/community/` | `BoardList`, `BoardCard`, `BoardDetail`, `MessageThread`, `MessageComposer` (root and reply), `SearchView`, `SafeErrorNotice`, `Timestamp`, `useLatestLoad` |
 | Sysop | `components/sysop/` | `SysopPanel`, `SysopResponse` |
+| Motion (fx) | `components/fx/` (barrel `index.ts`) | `TypingText`, `BlinkingCursor`, `BootSequence`, `ProgressBar`, `TerminalToast`, `PageTransition`, `usePrefersReducedMotion`, `fx.css` |
 | P1/P2 | `components/game/`, `moderation/`, `status/` (P1), `library/` (P2) | Gated by flags |
 
-Shared button and link classes are `BUTTON_CLASS` and `LINK_CLASS` in `SafeErrorNotice.tsx`. Reuse them.
+Shared classes in `SafeErrorNotice.tsx`: `BUTTON_CLASS`, `LINK_CLASS`, `FIELD_CLASS` (text inputs/textareas), `CARD_CLASS` (hover-lift panels). Reuse them. Their hover/focus effects live in `src/styles/interactions.css` (`nl-btn`, `nl-link`, `nl-field`, `nl-card`, plus the `pulse-new` utility for new activity). All transitions are at most 200 ms; card lift and `pulse-new` are off under reduced motion.
+
+Motion primitives: `TypingText` gives assistive tech the full text at once and reserves its final size (no layout jump); `BootSequence` finishes within 1.5 s and has a Skip control; `ProgressBar` is ASCII `[#####.....]` with `role="progressbar"`; `TerminalToast` uses `role="alert"` for errors and `role="status"` otherwise and never auto-dismisses; `PageTransition` (180 ms, never remounts children) wraps routed pages in `TerminalLayout`. Every primitive renders its final state at once under reduced motion. Avoid `TypingText` in always-mounted shell components: its timers would delay every page test.
 
 ## Accessibility rules
 
@@ -50,7 +56,8 @@ Shared button and link classes are `BUTTON_CLASS` and `LINK_CLASS` in `SafeError
 - Touch targets at least 44x44 CSS px: `min-h-11 min-w-11` on buttons, inputs, and nav links (asserted in `Terminal.test.tsx`).
 - Layout works from 320 to 1440 px and at 200% zoom with no page-level horizontal scroll. Long tokens use `break-words`/`break-all`.
 - Timestamps render as `YYYY-MM-DD HH:mm:ss UTC` through `Timestamp`, with the full value available to assistive tech.
-- Motion: `prefers-reduced-motion` disables animation globally (`tokens.css`) and `useReducedMotion` sets `data-motion="reduce"`. CRT effects are pointer-events-none overlays controlled by the header **CRT effects** toggle (`aria-pressed`, persisted). Flicker is one 4 s cycle, far below three flashes per second. Effects never change layout or focus.
+- Motion: `prefers-reduced-motion` disables animation globally (`tokens.css`) and `useReducedMotion` sets `data-motion="reduce"`. CRT effects (`terminal.css`, `.nl-crt` on the `TerminalLayout` root, so they cover header and nav too) are controlled by the header **CRT effects** toggle (`aria-pressed`, persisted): a faint grid/noise background, one fixed pointer-events-none overlay with scanlines and a light vignette, and a small phosphor text-shadow on headings and primary text. Flicker (overlay opacity drift, one 4 s cycle) and cursor blink run only when CRT is on and motion is not reduced; reduced motion keeps only static decoration. Effects never change layout or focus.
+- Mobile navigation: below `md` the Primary nav list collapses behind a **Menu** disclosure button (`aria-expanded`, `aria-controls`). Escape closes it and returns focus to the button; choosing a link closes it. From `md` up the list is always visible. The current nav item is primary green with a glow and full underline.
 - Community content renders as text only. No `dangerouslySetInnerHTML`.
 
 ## State patterns

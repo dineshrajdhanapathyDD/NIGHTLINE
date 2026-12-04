@@ -1,5 +1,8 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router";
+import { BUTTON_CLASS, CARD_CLASS, FIELD_CLASS } from "../components/community/SafeErrorNotice";
+import { AsciiRule } from "../components/community/retro";
+import { TerminalToast } from "../components/fx/TerminalToast";
 import type { CreateSessionInput } from "../lib/api/client";
 import { isApiError } from "../lib/api/errors";
 import { HANDLE_PATTERN } from "../lib/local/validation";
@@ -51,8 +54,19 @@ function errorsFrom(error: unknown): FormErrors {
   return { field: null, form: error.message };
 }
 
-const INPUT = "min-h-11 w-full max-w-md border border-border bg-surface px-3 text-text-bright";
-const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center border px-4 disabled:opacity-60";
+const INPUT = `${FIELD_CLASS} w-full max-w-md`;
+
+/** Terminal prompt in front of a field: `LOGIN:` look, decoration only (the field keeps its own label). */
+function PromptField({ prompt, children }: { readonly prompt: string; readonly children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span aria-hidden="true" className="shrink-0 font-bold text-primary">
+        {prompt}
+      </span>
+      {children}
+    </div>
+  );
+}
 
 export const LOCAL_DEMO_NOTICE =
   "Demo accounts are not available in LOCAL MODE. Local_Mode supports guest entry only; demo access needs the deployed NIGHTLINE server.";
@@ -142,48 +156,68 @@ export function EnterRoute({ demoEnabled = false }: EnterRouteProps) {
         </p>
       )}
       {notice !== null && (
-        <p role="status" className="border border-secondary px-3 py-2 text-secondary" data-testid="session-notice">
+        <TerminalToast tone="warning" testId="session-notice">
           {notice}
-        </p>
+        </TerminalToast>
       )}
 
-      <form className="flex flex-col gap-2" onSubmit={(e) => void onGuestSubmit(e)} noValidate aria-labelledby="guest-title">
+      <form
+        className={`${CARD_CLASS} flex w-full max-w-xl flex-col gap-3 p-4`}
+        onSubmit={(e) => void onGuestSubmit(e)}
+        noValidate
+        aria-labelledby="guest-title"
+      >
+        <div>
+          <p aria-hidden="true" className="text-text-muted">
+            NIGHTLINE NODE 1 :: CALLER LOGON
+          </p>
+          <AsciiRule char="=" />
+        </div>
         <h2 id="guest-title" className="text-lg text-text-bright">
           Guest entry
         </h2>
-        <label htmlFor={handleId}>Handle</label>
-        <input
-          id={handleId}
-          name="handle"
-          className={INPUT}
-          value={handle}
-          maxLength={20}
-          autoComplete="nickname"
-          spellCheck={false}
-          aria-invalid={errors.field !== null}
-          aria-describedby={errors.field !== null ? `${guidanceId} ${handleErrorId}` : guidanceId}
-          onChange={(e) => {
-            setHandle(e.target.value);
-            if (errors.field !== null) setErrors(NO_ERRORS);
-          }}
-        />
-        <p id={guidanceId} className="text-text-muted">
-          {HANDLE_GUIDANCE}
-        </p>
-        {errors.field !== null && (
-          <p id={handleErrorId} className="text-error" role="alert">
-            {errors.field}
+        <div className="flex flex-col gap-1">
+          <label htmlFor={handleId}>Handle</label>
+          <PromptField prompt="LOGIN:">
+            <input
+              id={handleId}
+              name="handle"
+              className={INPUT}
+              value={handle}
+              maxLength={20}
+              autoComplete="nickname"
+              spellCheck={false}
+              aria-invalid={errors.field !== null}
+              aria-describedby={errors.field !== null ? `${guidanceId} ${handleErrorId}` : guidanceId}
+              onChange={(e) => {
+                setHandle(e.target.value);
+                if (errors.field !== null) setErrors(NO_ERRORS);
+              }}
+            />
+          </PromptField>
+          <p id={guidanceId} className="text-text-muted">
+            {HANDLE_GUIDANCE}
           </p>
+        </div>
+        {errors.field !== null && (
+          <TerminalToast tone="error" id={handleErrorId} testId="handle-error">
+            {errors.field}
+          </TerminalToast>
         )}
         {errors.form !== null && (
-          <p className="text-error" role="alert">
+          <TerminalToast tone="error" testId="entry-error">
             {errors.form}
-          </p>
+          </TerminalToast>
+        )}
+        {busy && (
+          <TerminalToast tone="info" testId="entry-busy">
+            Requesting a session from the node...
+          </TerminalToast>
         )}
         <div className="flex flex-wrap gap-3">
           <button
             type="button"
-            className={`${BUTTON} border-border`}
+            className={BUTTON_CLASS}
             onClick={() => {
               setHandle(generateHandle());
               setErrors(NO_ERRORS);
@@ -191,14 +225,14 @@ export function EnterRoute({ demoEnabled = false }: EnterRouteProps) {
           >
             Generate handle
           </button>
-          <button type="submit" className={`${BUTTON} border-primary text-primary`} disabled={busy}>
+          <button type="submit" className={`${BUTTON_CLASS} border-primary text-primary`} disabled={busy}>
             {busy ? "Connecting..." : "Enter as guest"}
           </button>
         </div>
       </form>
 
       {demoEnabled && config.localMode && (
-        <section aria-labelledby="demo-title" className="flex flex-col gap-2">
+        <section aria-labelledby="demo-title" className="flex w-full max-w-xl flex-col gap-2">
           <h2 id="demo-title" className="text-lg text-text-bright">
             Demo account
           </h2>
@@ -210,7 +244,7 @@ export function EnterRoute({ demoEnabled = false }: EnterRouteProps) {
 
       {demoEnabled && !config.localMode && (
         <form
-          className="flex flex-col gap-2"
+          className={`${CARD_CLASS} flex w-full max-w-xl flex-col gap-3 p-4`}
           onSubmit={(e) => void onDemoSubmit(e)}
           noValidate
           autoComplete="off"
@@ -219,36 +253,44 @@ export function EnterRoute({ demoEnabled = false }: EnterRouteProps) {
           <h2 id="demo-title" className="text-lg text-text-bright">
             Demo account
           </h2>
-          <label htmlFor={demoHandleId}>Demo handle</label>
-          <input
-            id={demoHandleId}
-            name="demo-handle"
-            className={INPUT}
-            value={demoHandle}
-            maxLength={20}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(e) => setDemoHandle(e.target.value)}
-          />
-          <label htmlFor={demoCredentialId}>Demo access credential (privileged demo only)</label>
-          <input
-            id={demoCredentialId}
-            type="password"
-            className={INPUT}
-            value={demoCredential}
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={demoError !== null}
-            aria-describedby={demoError !== null ? demoErrorId : undefined}
-            onChange={(e) => setDemoCredential(e.target.value)}
-          />
+          <div className="flex flex-col gap-1">
+            <label htmlFor={demoHandleId}>Demo handle</label>
+            <PromptField prompt="LOGIN:">
+              <input
+                id={demoHandleId}
+                name="demo-handle"
+                className={INPUT}
+                value={demoHandle}
+                maxLength={20}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(e) => setDemoHandle(e.target.value)}
+              />
+            </PromptField>
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={demoCredentialId}>Demo access credential (privileged demo only)</label>
+            <PromptField prompt="PASS:">
+              <input
+                id={demoCredentialId}
+                type="password"
+                className={INPUT}
+                value={demoCredential}
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={demoError !== null}
+                aria-describedby={demoError !== null ? demoErrorId : undefined}
+                onChange={(e) => setDemoCredential(e.target.value)}
+              />
+            </PromptField>
+          </div>
           {demoError !== null && (
-            <p id={demoErrorId} className="text-error" role="alert">
+            <TerminalToast tone="error" id={demoErrorId} testId="demo-error">
               {demoError}
-            </p>
+            </TerminalToast>
           )}
           <div>
-            <button type="submit" className={`${BUTTON} border-secondary text-secondary`} disabled={busy}>
+            <button type="submit" className={`${BUTTON_CLASS} border-warning text-warning`} disabled={busy}>
               Enter demo account
             </button>
           </div>

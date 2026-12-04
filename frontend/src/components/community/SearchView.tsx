@@ -12,7 +12,9 @@ import {
 } from "../../lib/commands/model";
 import type { SearchResponse, SearchResult } from "../../lib/api/schemas";
 import { useFeatures } from "../../lib/state/feature";
-import { BUTTON_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
+import { ProgressBar } from "../fx/ProgressBar";
+import { AsciiRule, BoardTag } from "./retro";
+import { BUTTON_CLASS, CARD_CLASS, FIELD_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
 import { Timestamp } from "./Timestamp";
 import { useLatestLoad } from "./useLatestLoad";
 
@@ -93,9 +95,12 @@ export function SearchView() {
 
   return (
     <section aria-labelledby="search-title" className="flex flex-col gap-4">
-      <h1 id="search-title" className="text-2xl text-primary">
-        Search
-      </h1>
+      <div>
+        <h1 id="search-title" className="text-2xl text-primary">
+          Search
+        </h1>
+        <AsciiRule char="=" className="mt-2" />
+      </div>
       <SearchForm
         key={`${urlKeyword}\u0000${urlBoard}`}
         initialKeyword={urlKeyword}
@@ -155,7 +160,7 @@ function SearchForm({ initialKeyword, initialBoard, initialErrors, onSearch }: S
           onChange={(event) => setKeyword(event.target.value)}
           aria-invalid={errors.keyword !== undefined}
           aria-describedby={errors.keyword !== undefined ? `${keywordHint} ${keywordError}` : keywordHint}
-          className="min-h-11 border border-border bg-surface px-2 text-text-bright"
+          className={`${FIELD_CLASS} w-full max-w-xl`}
         />
         <p id={keywordHint} className="text-text-muted">
           {KEYWORD_MIN_LENGTH}-{KEYWORD_MAX_LENGTH} characters. Matches whole words in titles and content.
@@ -175,7 +180,7 @@ function SearchForm({ initialKeyword, initialBoard, initialErrors, onSearch }: S
           onChange={(event) => setBoard(event.target.value)}
           aria-invalid={errors.boardId !== undefined}
           aria-describedby={errors.boardId !== undefined ? boardError : undefined}
-          className="min-h-11 border border-border bg-surface px-2 text-text-bright"
+          className={`${FIELD_CLASS} w-full max-w-xs`}
         >
           <option value="">All boards</option>
           {BOARD_IDS.map((boardId) => (
@@ -202,15 +207,21 @@ function SearchForm({ initialKeyword, initialBoard, initialErrors, onSearch }: S
 function ResultItem({ result }: { readonly result: SearchResult }) {
   const isReply = result.postId !== result.threadId;
   return (
-    <li className="flex flex-col gap-1 border border-border p-3" data-testid="search-result">
-      <p className="text-text-muted">
-        <span className="text-secondary">{result.handle}</span> on <span>{result.boardId}</span> at{" "}
-        <Timestamp value={result.createdAt} />
+    <li className={`${CARD_CLASS} flex min-w-0 flex-col gap-1 p-3`} data-testid="search-result">
+      <p className="flex flex-wrap items-center gap-x-2 break-words text-text-muted">
+        <BoardTag boardId={result.boardId} />
+        <span aria-hidden="true">{isReply ? "REPLY" : "ROOT"}</span>
+        <span>
+          <span className="text-warning">{result.handle}</span> at <Timestamp value={result.createdAt} />
+        </span>
       </p>
-      <Link to={resultHref(result)} className={`${LINK_CLASS} break-words text-primary`}>
+      <Link to={resultHref(result)} className={`${LINK_CLASS} min-w-0 break-words text-primary`}>
+        <span aria-hidden="true" className="mr-2 text-text-muted">
+          &gt;&gt;
+        </span>
         {isReply ? "Reply in discussion" : result.title}
       </Link>
-      <p className="whitespace-pre-wrap break-words">{result.excerpt}</p>
+      <p className="whitespace-pre-wrap break-words border-l-2 border-border pl-3">{result.excerpt}</p>
     </li>
   );
 }
@@ -258,9 +269,10 @@ function SearchResults({ query }: { readonly query: SearchQuery }) {
         Results for <span className="break-words">&quot;{query.q}&quot;</span> in {filter}
       </h2>
       {state.status === "loading" && (
-        <p role="status" className="text-text-muted">
-          Searching...
-        </p>
+        <div role="status" className="flex flex-wrap items-center gap-3 text-text-muted" data-testid="search-loading">
+          <ProgressBar label="Searching posts" width={16} />
+          <span>Searching...</span>
+        </div>
       )}
       {state.status === "error" && <SafeErrorNotice error={state.error} onRetry={retry} retryLabel="Retry search" />}
       {state.status === "ready" && (

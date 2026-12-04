@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildRoutes } from "../../app/routes";
@@ -83,6 +83,20 @@ describe("SearchView", () => {
       expect(within(item).getByRole("link").getAttribute("href")).toBe(resultHref(result));
     });
     expect((screen.getByLabelText("Keyword") as HTMLInputElement).value).toBe("serverless");
+  });
+
+  it("shows an ASCII progress bar while searching and board tags on results", async () => {
+    let resolve: (value: SearchResponse) => void = () => {};
+    const search = vi.fn<ApiClient["search"]>(() => new Promise((r) => (resolve = r)));
+    renderRoutes(withSearch(search), routes, "/search?q=cold");
+    const loading = await screen.findByTestId("search-loading");
+    expect(loading.getAttribute("role")).toBe("status");
+    expect(within(loading).getByRole("progressbar", { name: "Searching posts" })).toBeTruthy();
+    await act(async () => resolve(response([root, reply])));
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    const items = screen.getAllByTestId("search-result");
+    expect(within(items[0]!).getByTestId("board-tag").textContent).toBe("[CLOUD_LAB]");
+    expect(items[1]!.textContent).toContain(reply.excerpt);
   });
 
   it("discloses partial or truncated results with the reason and no total count", async () => {

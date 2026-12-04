@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +10,16 @@ import type { SystemStatus } from "../../lib/api/schemas";
 import { createLocalApiClient } from "../../lib/local/client";
 import { createMemoryStorage } from "../../lib/local/repository";
 import { FeatureProvider } from "../../lib/state/feature";
-import { CONNECTION_LINES, ConnectionScreen, formatLocalTime, LINE_DELAY_MS } from "./ConnectionScreen";
+import { bootLineDelay } from "../fx/BootSequence";
+import { BOOT_TOTAL_MS, CONNECTION_LINES, ConnectionScreen, formatLocalTime, LOGO_COMPACT } from "./ConnectionScreen";
+
+/** Visible modem-log lines, in order. */
+function logLines(): (string | null)[] {
+  const list = screen.getByRole("list", { name: "Connection log" });
+  return within(list)
+    .queryAllByRole("listitem")
+    .map((li) => li.textContent);
+}
 
 const LOCAL: AppConfig = {
   apiBaseUrl: null,
@@ -69,6 +78,9 @@ describe("ConnectionScreen", () => {
     const heading = screen.getByRole("heading", { level: 1, name: "NIGHTLINE BBS" });
     expect(screen.getByRole("region", { name: "NIGHTLINE BBS" }).contains(heading)).toBe(true);
     expect(screen.getByTestId("ascii-logo").getAttribute("aria-hidden")).toBe("true");
+    // Compact variant for narrow screens: no line wider than 23 columns.
+    expect(Math.max(...LOGO_COMPACT.split("\n").map((line) => line.length))).toBeLessThanOrEqual(23);
+    expect(screen.getByTestId("ascii-logo").textContent).toContain(LOGO_COMPACT);
     expect(screen.getByRole("button", { name: "Enter BBS" })).toBeTruthy();
     expect(screen.getByText(/Local time:/)).toBeTruthy();
     await screen.findByText("BBS ONLINE");
@@ -77,7 +89,7 @@ describe("ConnectionScreen", () => {
   it("opens entry immediately, before the connection sequence or status check finishes", async () => {
     const pending = new Promise<SystemStatus>(() => {});
     const { router } = setup({ client: clientWithStatus(() => pending) });
-    expect(screen.getByTestId("connection-lines").children).toHaveLength(1);
+    expect(logLines()).toHaveLength(1);
     await userEvent.setup().click(screen.getByRole("button", { name: "Enter BBS" }));
     expect(router.state.location.pathname).toBe("/enter");
   });
@@ -135,22 +147,47 @@ describe("ConnectionScreen", () => {
     expect(clock.textContent).toBe("00:00:00");
   });
 
-  it("reveals connection lines quickly with motion, and all at once under reduced motion", async () => {
+  it("reveals the modem log within 1.5 s with motion, and all at once under reduced motion", async () => {
     vi.useFakeTimers();
     setup({ client: clientWithStatus(() => new Promise<SystemStatus>(() => {})) });
+    const delay = bootLineDelay(CONNECTION_LINES.length, BOOT_TOTAL_MS);
+    expect(delay * (CONNECTION_LINES.length - 1)).toBeLessThanOrEqual(1500);
     for (let i = 1; i < CONNECTION_LINES.length; i += 1) {
-      expect(screen.getByTestId("connection-lines").children).toHaveLength(i);
-      act(() => vi.advanceTimersByTime(LINE_DELAY_MS));
+      expect(logLines()).toHaveLength(i);
+      act(() => vi.advanceTimersByTime(delay));
     }
-    expect(screen.getByTestId("connection-lines").children).toHaveLength(CONNECTION_LINES.length);
+    expect(logLines()).toEqual(CONNECTION_LINES.map((line) => line.text));
+    expect(screen.queryByRole("button", { name: "Skip connection log" })).toBeNull();
     cleanup();
     vi.useRealTimers();
 
     stubReducedMotion(true);
     setup({ client: clientWithStatus(() => new Promise<SystemStatus>(() => {})) });
-    const items = Array.from(screen.getByTestId("connection-lines").children, (li) => li.textContent);
-    expect(items).toEqual([...CONNECTION_LINES]);
+    expect(logLines()).toEqual(CONNECTION_LINES.map((line) => line.text));
+    expect(screen.queryByRole("button", { name: "Skip connection log" })).toBeNull();
     await waitFor(() => expect(screen.getByText("CHECKING STATUS")).toBeTruthy());
+  });
+
+  it("skips the modem log on request without affecting the status check", async () => {
+    setup({ client: clientWithStatus(() => new Promise<SystemStatus>(() => {})) });
+    expect(logLines()).toHaveLength(1);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Skip connection log" }));
+    expect(logLines()).toHaveLength(CONNECTION_LINES.length);
+    expect(screen.getByTestId("connection-status").textContent).toContain("CHECKING STATUS");
+  });
+
+  it("never claims the node is online in the modem log", () => {
+    for (const line of CONNECTION_LINES) expect(line.text).not.toMatch(/ONLINE|ESTABLISHED|CONNECTED|CONNECT \d/);
+  });
+
+  it("shows an ASCII progress indicator only while the status check runs", async () => {
+    let resolve: (value: SystemStatus) => void = () => {};
+    const status = await localClient().getSystemStatus();
+    setup({ client: clientWithStatus(() => new Promise((r) => (resolve = r))) });
+    expect(screen.getByRole("progressbar", { name: "Checking BBS status" })).toBeTruthy();
+    act(() => resolve(status));
+    await screen.findByText("BBS ONLINE");
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("formats local time as HH:MM:SS", () => {

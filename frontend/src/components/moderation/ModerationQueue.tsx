@@ -156,7 +156,7 @@ function ModeratorQueue({ pageSize }: { readonly pageSize?: number }) {
             key={value}
             type="button"
             aria-pressed={filter === value}
-            className={`${BUTTON_CLASS} ${filter === value ? "border-secondary text-secondary" : ""}`}
+            className={`${BUTTON_CLASS} ${filter === value ? "border-warning text-warning" : ""}`}
             onClick={() => choose(value)}
           >
             {REPORT_STATUS_LABELS[value]} reports
@@ -283,7 +283,7 @@ function QueueItem({ item, onReviewed, onConflict }: QueueItemProps) {
         <dt className="text-text-muted">Board</dt>
         <dd>{item.boardId}</dd>
         <dt className="text-text-muted">Author</dt>
-        <dd className="text-secondary">{item.handle}</dd>
+        <dd className="text-warning">{item.handle}</dd>
         <dt className="text-text-muted">Reported at</dt>
         <dd><Timestamp value={item.createdAt} /></dd>
         {item.reviewedAt !== null && (
@@ -323,8 +323,8 @@ function QueueItem({ item, onReviewed, onConflict }: QueueItemProps) {
         </div>
       )}
       {review.status === "confirming" && (
-        <div className="flex flex-col gap-2 border border-secondary p-2" data-testid="review-confirm">
-          <p className="text-secondary">Mark this report reviewed? The post itself is not changed.</p>
+        <div className="flex flex-col gap-2 border border-warning p-2" data-testid="review-confirm">
+          <p className="text-warning">Mark this report reviewed? The post itself is not changed.</p>
           <div className="flex flex-wrap gap-4">
             <button type="button" className={`${BUTTON_CLASS} border-primary text-primary`} onClick={() => void confirm()}>
               Confirm mark reviewed

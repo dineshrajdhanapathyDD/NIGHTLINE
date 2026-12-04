@@ -1,23 +1,37 @@
 /*
  * NIGHTLINE design tokens (Requirements 14.1, 14.2, 14.3).
  * Tailwind v4 reads the theme from CSS `@theme`, so this file replaces a
- * `tailwind.config.ts`. Hex values mirror `src/styles/palette.ts`; the contrast
+ * `tailwind.config.ts`. Values mirror `src/styles/palette.ts`; the contrast
  * tests in `src/app/tokens.test.ts` check both files stay in sync.
  */
 @theme {
-  --color-bg: #0a0f0a; /* palette.bg: near-black surface */
-  --color-surface: #111a12; /* palette.surface */
-  --color-primary: #33ff66; /* palette.primary: phosphor green */
-  --color-secondary: #ffb000; /* palette.secondary: amber */
-  --color-text: #c8f7d0; /* palette.text: soft green body */
-  --color-text-bright: #e8f0e8; /* palette.textBright: off-white */
-  --color-text-muted: #8fb89a; /* palette.textMuted */
-  --color-border: #3a8a4f; /* palette.border: subtle green */
+  --color-bg: #050907; /* palette.bg: near-black with a green cast */
+  --color-surface: #0a120d; /* palette.surface: inputs, panels */
+  --color-primary: #39ff78; /* palette.primary: phosphor green */
+  --color-secondary: #83c99a; /* palette.secondary: soft green */
+  --color-text: #83c99a; /* palette.text: body text (same as secondary) */
+  --color-text-bright: #e6f2ea; /* palette.textBright: off-white */
+  --color-text-muted: #789782; /* palette.textMuted: metadata */
+  --color-warning: #ffbf47; /* palette.warning: amber accents and warnings */
+  --color-border: #3a8f57; /* palette.border: control and panel borders */
   --color-error: #ff6b6b; /* palette.error: muted red */
   --color-info: #5fd7e6; /* palette.info: cyan */
-  --color-focus: #ffb000; /* palette.focus */
+  --color-focus: #ffbf47; /* palette.focus: amber focus ring */
+
+  /* Decorative only (palette.ts `decorative`): never a control's only edge. */
+  --color-border-subtle: rgb(57 255 120 / 0.18);
+  --color-glow: rgb(57 255 120 / 0.35);
+  --color-glow-soft: rgb(57 255 120 / 0.12);
+  --color-glow-warning: rgb(255 191 71 / 0.35);
+  --color-grid: rgb(57 255 120 / 0.035);
 
   --font-mono: "JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, monospace;
+}
+
+:root {
+  /* Every UI transition is at most 200 ms. */
+  --nl-fast: 150ms;
+  --nl-base: 200ms;
 }
 
 @layer base {

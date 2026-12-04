@@ -1,26 +1,55 @@
 /*
  * Optional CRT decoration (design 13.5; Requirements 1.6, 1.7, 14.9).
- * Effects are overlays with pointer-events: none, so they never change layout,
- * focus, selection, or input. Animation runs only when CRT is on and the user
- * has not requested reduced motion. Flicker is a slow opacity drift (one cycle
- * per 4 s), well below three flashes per second.
+ *
+ * `.nl-crt` sits on the shell root (TerminalLayout) with `data-crt` (header
+ * toggle, persisted) and `data-motion` (prefers-reduced-motion).
+ *
+ * - Grid and noise: background gradients on the shell, behind all content.
+ * - Scanlines and vignette: one fixed overlay with pointer-events: none, so it
+ *   never changes layout, focus, selection, or input.
+ * - Phosphor glow: a small text-shadow on headings and primary text.
+ * - Flicker: a slow opacity drift of the overlay (one cycle per 4 s, far below
+ *   three flashes per second). It and the cursor blink run only when CRT is on
+ *   and motion is not reduced; reduced motion leaves static decoration only.
  */
 .nl-crt {
   position: relative;
+  isolation: isolate;
+}
+
+.nl-crt[data-crt="on"] {
+  background-image:
+    radial-gradient(ellipse at 50% -10%, var(--color-glow-soft), transparent 55%),
+    linear-gradient(var(--color-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid) 1px, transparent 1px),
+    repeating-radial-gradient(circle at 17% 31%, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px,
+    5px 5px;
+  background-attachment: fixed;
 }
 
 .nl-crt[data-crt="on"]::after {
   content: "";
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 50;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgb(0 0 0 / 0) 0,
-    rgb(0 0 0 / 0) 2px,
-    rgb(0 0 0 / 0.12) 3px,
-    rgb(0 0 0 / 0) 4px
-  );
+  background:
+    radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.28) 100%),
+    repeating-linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0) 0,
+      rgb(0 0 0 / 0) 2px,
+      rgb(0 0 0 / 0.1) 3px,
+      rgb(0 0 0 / 0) 4px
+    );
+}
+
+.nl-crt[data-crt="on"] :is(h1, h2, h3, .text-primary) {
+  text-shadow: 0 0 6px var(--color-glow);
 }
 
 .nl-crt[data-crt="on"][data-motion="full"]::after {
@@ -37,12 +66,69 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.85;
+    opacity: 0.88;
   }
 }
 
 @keyframes nl-cursor-blink {
   50% {
     opacity: 0;
+  }
+}
+
+/* Header and navigation (TerminalHeader, TerminalNav). */
+.nl-header {
+  background-image: linear-gradient(to bottom, var(--color-glow-soft), transparent);
+  box-shadow: 0 1px 0 var(--color-border-subtle);
+}
+
+.nl-nav-link {
+  position: relative;
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    color var(--nl-fast) ease-out,
+    text-shadow var(--nl-fast) ease-out,
+    background-color var(--nl-fast) ease-out;
+}
+
+.nl-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  height: 2px;
+  background-color: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--nl-base) ease-out;
+}
+
+.nl-nav-link:hover,
+.nl-nav-link:focus-visible {
+  color: var(--color-text-bright);
+  background-color: var(--color-glow-soft);
+}
+
+.nl-nav-link:hover::after,
+.nl-nav-link:focus-visible::after {
+  transform: scaleX(0.6);
+}
+
+.nl-nav-link[aria-current="page"] {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-shadow: 0 0 8px var(--color-glow);
+}
+
+.nl-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+  box-shadow: 0 0 8px var(--color-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-nav-link::after {
+    transition: none;
   }
 }

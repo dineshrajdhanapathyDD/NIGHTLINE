@@ -5,20 +5,37 @@
  * as `--color-*` theme variables) and for the WCAG contrast tests.
  */
 export const palette = {
-  bg: "#0a0f0a",
-  surface: "#111a12",
-  primary: "#33ff66",
-  secondary: "#ffb000",
-  text: "#c8f7d0",
-  textBright: "#e8f0e8",
-  textMuted: "#8fb89a",
-  border: "#3a8a4f",
+  bg: "#050907",
+  surface: "#0a120d",
+  primary: "#39ff78",
+  secondary: "#83c99a",
+  /** Body text; same value as `secondary` so body copy and secondary accents match. */
+  text: "#83c99a",
+  textBright: "#e6f2ea",
+  textMuted: "#789782",
+  warning: "#ffbf47",
+  border: "#3a8f57",
   error: "#ff6b6b",
   info: "#5fd7e6",
-  focus: "#ffb000",
+  focus: "#ffbf47",
 } as const;
 
 export type PaletteToken = keyof typeof palette;
+
+/**
+ * Decorative, translucent tokens for non-essential panel edges, glows, and the
+ * CRT grid. They carry no meaning and are never the only boundary of a
+ * control: meaningful control edges use `border` (at least 3:1).
+ */
+export const decorative = {
+  borderSubtle: "rgb(57 255 120 / 0.18)",
+  glow: "rgb(57 255 120 / 0.35)",
+  glowSoft: "rgb(57 255 120 / 0.12)",
+  glowWarning: "rgb(255 191 71 / 0.35)",
+  grid: "rgb(57 255 120 / 0.035)",
+} as const;
+
+export type DecorativeToken = keyof typeof decorative;
 
 function channel(value: number): number {
   const c = value / 255;

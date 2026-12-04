@@ -105,7 +105,9 @@ describe("EnterRoute guest entry", () => {
     await user.type(input, "NightOwl");
     await user.click(screen.getByRole("button", { name: "Enter as guest" }));
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toBe("That handle is in use. Choose another handle.");
+    // TerminalToast: decorative [FAIL] tag plus a short "Error: " prefix for assistive tech.
+    expect(alert.textContent).toContain("That handle is in use. Choose another handle.");
+    expect(alert.getAttribute("data-tone")).toBe("error");
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toContain(alert.id);
     expect(router.state.location.pathname).toBe("/enter");
@@ -135,7 +137,9 @@ describe("EnterRoute guest entry", () => {
         Promise.resolve({ session: { handle: "NightOwl", role: "guest", expiresAt: "2000-01-01T00:00:00.000Z" } }),
     };
     setup({ client, routes: entryRoutes(false) });
-    expect((await screen.findByTestId("session-notice")).textContent).toBe(EXPIRED_NOTICE);
+    const notice = await screen.findByTestId("session-notice");
+    expect(notice.textContent).toContain(EXPIRED_NOTICE);
+    expect(notice.getAttribute("role")).toBe("status");
   });
 
   it("generateHandle always matches the Handle format", () => {
@@ -205,7 +209,9 @@ describe("EnterRoute demo entry", () => {
     await user.type(credential, "s3cret-value");
     await user.click(screen.getByRole("button", { name: "Enter demo account" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Demo access was not granted.");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Demo access was not granted.");
+    expect(credential.getAttribute("aria-describedby")).toBe(alert.id);
     expect(client.createSession).toHaveBeenCalledWith({
       handle: "DemoSysop",
       accountType: "demo",

@@ -8,6 +8,7 @@ import type { BoardsResponse } from "../../lib/api/schemas";
 import { FeatureProvider } from "../../lib/state/feature";
 import { SessionProvider } from "../../lib/state/session";
 import { TerminalProvider } from "../../lib/state/terminal";
+import { isNewActivity, newestTimestamp } from "./activity";
 import { BoardList } from "./BoardList";
 import { formatUtcTimestamp } from "./Timestamp";
 import { LOCAL_CONFIG, localClient, renderRoutes, serverError } from "./testing";
@@ -43,6 +44,33 @@ describe("BoardList", () => {
       expect(time?.textContent).toBe(formatUtcTimestamp(board.latestActivityAt!));
       expect(time?.textContent).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC$/);
     }
+  });
+
+  it("tags each card with its board ID and shows NEW only for activity within 24 h of the newest board", async () => {
+    const client = localClient();
+    const { boards } = await client.listBoards();
+    renderRoutes(client, routes, "/boards");
+    await screen.findByRole("list", { name: "Board list" });
+    const reference = newestTimestamp(boards.map((b) => b.latestActivityAt));
+    for (const board of boards) {
+      const card = screen.getByRole("article", { name: board.name });
+      expect(within(card).getByTestId("board-tag").textContent).toBe(`[${board.boardId}]`);
+      const expected = isNewActivity(board.latestActivityAt, reference);
+      expect(within(card).queryByTestId("new-tag") !== null).toBe(expected);
+    }
+    expect(screen.getAllByTestId("new-tag").length).toBeGreaterThan(0);
+  });
+
+  it("shows no NEW tag when no board has a verified activity time", async () => {
+    const real = localClient();
+    const { boards } = await real.listBoards();
+    const response: BoardsResponse = {
+      boards: boards.map((b) => ({ ...b, latestActivityAt: null })),
+      unavailable: ["latestActivityAt"],
+    };
+    renderRoutes({ ...real, listBoards: () => Promise.resolve(response) }, routes, "/boards");
+    await screen.findByRole("list", { name: "Board list" });
+    expect(screen.queryByTestId("new-tag")).toBeNull();
   });
 
   it("shows UNAVAILABLE for null metrics and never 0", async () => {

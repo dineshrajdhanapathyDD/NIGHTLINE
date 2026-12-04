@@ -2,6 +2,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "../../lib/api/client";
+import { isNewActivity, newestTimestamp } from "./activity";
 import { BoardDetail } from "./BoardDetail";
 import { formatUtcTimestamp } from "./Timestamp";
 import { localClient, renderRoutes, sample, serverError } from "./testing";
@@ -36,6 +37,19 @@ describe("BoardDetail", () => {
       expect(time?.textContent).toBe(formatUtcTimestamp(post.createdAt));
     });
     expect(screen.queryByRole("button", { name: "Load more discussions" })).toBeNull();
+  });
+
+  it("shows the board tag and marks NEW only for posts within 24 h of the newest post on the page", async () => {
+    const client = localClient();
+    const { posts } = await client.listBoardPosts("TECH_TALK");
+    renderRoutes(client, routes(), "/boards/TECH_TALK");
+    await screen.findByRole("heading", { level: 1, name: "Tech Talk" });
+    expect(screen.getAllByTestId("board-tag")[0]?.textContent).toBe("[TECH_TALK]");
+    const reference = newestTimestamp(posts.map((p) => p.createdAt));
+    screen.getAllByTestId("board-post").forEach((item, index) => {
+      const expected = isNewActivity(posts[index]!.createdAt, reference);
+      expect(within(item).queryByTestId("new-tag") !== null).toBe(expected);
+    });
   });
 
   it("loads more root discussions with the page cursor", async () => {

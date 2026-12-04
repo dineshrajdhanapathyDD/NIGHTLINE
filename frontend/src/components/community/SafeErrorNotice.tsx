@@ -1,8 +1,17 @@
 import type { ApiError } from "../../lib/api/errors";
 
+/**
+ * Shared control classes. `nl-btn`, `nl-link`, `nl-field`, and `nl-card`
+ * (styles/interactions.css) add hover/focus illumination; every transition is
+ * at most 200 ms and transforms are off under reduced motion.
+ */
 export const BUTTON_CLASS =
-  "inline-flex min-h-11 min-w-11 items-center justify-center border border-border px-4 disabled:opacity-60";
-export const LINK_CLASS = "inline-flex min-h-11 items-center";
+  "nl-btn inline-flex min-h-11 min-w-11 items-center justify-center border border-border px-4 disabled:opacity-60";
+export const LINK_CLASS = "nl-link inline-flex min-h-11 items-center";
+/** Text inputs and textareas: phosphor glow on focus on top of the 3px amber ring. */
+export const FIELD_CLASS = "nl-field min-h-11 min-w-0 border border-border bg-surface px-2 text-text-bright";
+/** Panels that lift slightly on hover or when they contain focus. */
+export const CARD_CLASS = "nl-card border border-border bg-surface/60";
 
 export interface SafeErrorNoticeProps {
   readonly error: ApiError;

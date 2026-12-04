@@ -1,0 +1,111 @@
+/*
+ * Micro-interactions for the shared control classes in
+ * components/community/SafeErrorNotice.tsx (BUTTON_CLASS, LINK_CLASS,
+ * FIELD_CLASS, CARD_CLASS) and the `pulse-new` utility.
+ *
+ * Rules: every transition is at most 200 ms (--nl-base); effects never change
+ * layout; the 3px amber focus ring from tokens.css always stays; transforms and
+ * animations are off under prefers-reduced-motion (tokens.css also shortens
+ * every duration globally).
+ */
+@layer components {
+  .nl-btn {
+    transition:
+      color var(--nl-fast) ease-out,
+      background-color var(--nl-fast) ease-out,
+      border-color var(--nl-fast) ease-out,
+      box-shadow var(--nl-fast) ease-out;
+  }
+
+  .nl-btn:hover:not(:disabled),
+  .nl-btn:focus-visible {
+    background-color: var(--color-glow-soft);
+    box-shadow:
+      0 0 12px var(--color-glow-soft),
+      inset 0 0 8px var(--color-glow-soft);
+    text-shadow: 0 0 6px var(--color-glow);
+  }
+
+  .nl-btn:active:not(:disabled) {
+    background-color: var(--color-glow-soft);
+    box-shadow: inset 0 0 12px var(--color-glow);
+  }
+
+  .nl-link {
+    transition:
+      color var(--nl-fast) ease-out,
+      text-shadow var(--nl-fast) ease-out,
+      text-underline-offset var(--nl-fast) ease-out;
+  }
+
+  .nl-link:hover,
+  .nl-link:focus-visible {
+    color: var(--color-text-bright);
+    text-shadow: 0 0 8px var(--color-glow);
+    text-underline-offset: 0.3em;
+  }
+
+  /* Phosphor glow on focus; the amber outline from :focus-visible remains. */
+  .nl-field,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  textarea,
+  select {
+    transition:
+      border-color var(--nl-fast) ease-out,
+      box-shadow var(--nl-fast) ease-out;
+  }
+
+  .nl-field:focus,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]):focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--color-primary);
+    box-shadow:
+      0 0 0 1px var(--color-glow-soft),
+      0 0 14px var(--color-glow-soft);
+  }
+
+  .nl-card {
+    transition:
+      transform var(--nl-base) ease-out,
+      box-shadow var(--nl-base) ease-out,
+      border-color var(--nl-base) ease-out;
+  }
+
+  .nl-card:hover,
+  .nl-card:focus-within {
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 1px var(--color-border-subtle),
+      0 6px 18px var(--color-glow-soft);
+  }
+
+  /* New activity: three slow glow pulses (0.8 Hz), then a static highlight. */
+  .pulse-new {
+    box-shadow: 0 0 0 1px var(--color-glow-soft);
+    animation: nl-pulse-new 1.2s ease-in-out 3;
+  }
+}
+
+@keyframes nl-pulse-new {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px var(--color-glow-soft);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px var(--color-glow),
+      0 0 16px var(--color-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-card:hover,
+  .nl-card:focus-within {
+    transform: none;
+  }
+
+  .pulse-new {
+    animation: none;
+  }
+}

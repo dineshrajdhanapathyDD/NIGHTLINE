@@ -3,6 +3,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ApiClient } from "../../lib/api/client";
 import type { ThreadResponse } from "../../lib/api/schemas";
+import { isNewActivity, newestTimestamp } from "./activity";
 import { MessageThread } from "./MessageThread";
 import { formatUtcTimestamp } from "./Timestamp";
 import { deferred, localClient, renderRoutes, sample, serverError } from "./testing";
@@ -37,6 +38,24 @@ describe("MessageThread", () => {
       expect(items[index]!.querySelector("time")?.getAttribute("datetime")).toBe(reply.createdAt);
     });
     expect(screen.getByRole("link", { name: "Reply to this thread" }).getAttribute("href")).toBe(`/threads/${THREAD}/reply`);
+  });
+
+  it("draws replies one level under the root with connectors and anchors, and NEW from real timestamps", async () => {
+    const client = localClient();
+    const { post, replies } = await client.getThread(THREAD);
+    renderRoutes(client, routes(), `/threads/${THREAD}`);
+    const root = await screen.findByTestId("thread-root");
+    expect(within(root).getByTestId("board-tag").textContent).toBe(`[${post.boardId}]`);
+    const reference = newestTimestamp([post.createdAt, ...replies.map((r) => r.createdAt)]);
+    expect(within(root).queryByTestId("new-tag") !== null).toBe(isNewActivity(post.createdAt, reference));
+    screen.getAllByTestId("thread-reply").forEach((item, index) => {
+      const reply = replies[index]!;
+      expect(item.id).toBe(`post-${reply.postId}`);
+      const connector = item.firstElementChild;
+      expect(connector?.textContent).toBe("└─");
+      expect(connector?.getAttribute("aria-hidden")).toBe("true");
+      expect(within(item).queryByTestId("new-tag") !== null).toBe(isNewActivity(reply.createdAt, reference));
+    });
   });
 
   it("renders no report control when moderation is disabled", async () => {

@@ -4,7 +4,9 @@ import type { ApiError } from "../../lib/api/errors";
 import type { Post, ThreadResponse } from "../../lib/api/schemas";
 import { useFeatures } from "../../lib/state/feature";
 import { ReportPostControl } from "../moderation/ReportPostControl";
-import { BUTTON_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
+import { isNewActivity, newestTimestamp } from "./activity";
+import { BoardTag, NewTag } from "./retro";
+import { BUTTON_CLASS, CARD_CLASS, LINK_CLASS, SafeErrorNotice } from "./SafeErrorNotice";
 import { Timestamp } from "./Timestamp";
 import { useLatestLoad } from "./useLatestLoad";
 
@@ -31,15 +33,73 @@ interface RedirectState {
   readonly fromReplyId?: string;
 }
 
-function PostBody({ post, reportable }: { readonly post: Post; readonly reportable: boolean }) {
+interface PostBodyProps {
+  readonly post: Post;
+  readonly reportable: boolean;
+  /** Real recent activity per `activity.ts`, relative to the newest post loaded in this thread. */
+  readonly isNew: boolean;
+}
+
+function PostBody({ post, reportable, isNew }: PostBodyProps) {
   return (
     <>
-      <p className="text-text-muted">
-        <span className="text-secondary">{post.handle}</span> at <Timestamp value={post.createdAt} />
+      <p className="flex flex-wrap items-center gap-x-2 break-words text-text-muted">
+        <span>
+          <span className="text-warning">{post.handle}</span> at <Timestamp value={post.createdAt} />
+        </span>
+        {isNew && <NewTag />}
       </p>
       <p className="whitespace-pre-wrap break-words">{post.content}</p>
       {/* P1: rendered only when Moderation_Enabled is on; absent otherwise. */}
       {reportable && <ReportPostControl post={post} />}
+    </>
+  );
+}
+
+interface ThreadTreeProps {
+  readonly data: ThreadResponse;
+  readonly reportable: boolean;
+  readonly replyTo: string;
+}
+
+/** Root post, then flat replies in posting order, drawn as one level under the root with `└─` connectors. */
+function ThreadTree({ data, reportable, replyTo }: ThreadTreeProps) {
+  const reference = newestTimestamp([data.post.createdAt, ...data.replies.map((reply) => reply.createdAt)]);
+  return (
+    <>
+      <article aria-label="Root post" className="border border-primary bg-surface/60 p-3" data-testid="thread-root">
+        <p className="mb-1 flex flex-wrap items-center gap-x-2">
+          <BoardTag boardId={data.post.boardId} />
+          <span aria-hidden="true" className="text-text-muted">
+            ROOT
+          </span>
+        </p>
+        <PostBody post={data.post} reportable={reportable} isNew={isNewActivity(data.post.createdAt, reference)} />
+      </article>
+      <div>
+        <Link to={replyTo} className={`${BUTTON_CLASS} border-primary text-primary`}>
+          Reply to this thread
+        </Link>
+      </div>
+      <h2 className="text-lg text-text-bright">Replies</h2>
+      {data.replies.length === 0 ? (
+        <p role="status" data-testid="thread-empty">
+          No replies yet.
+        </p>
+      ) : (
+        <ol className="flex flex-col gap-2 pl-2 sm:pl-4" aria-label="Replies">
+          {data.replies.map((reply) => (
+            <li key={reply.postId} id={`post-${reply.postId}`} className="flex min-w-0 gap-2" data-testid="thread-reply">
+              <span aria-hidden="true" className="shrink-0 pt-3 text-border select-none">
+                └─
+              </span>
+              <div className={`${CARD_CLASS} min-w-0 flex-1 p-3`}>
+                <PostBody post={reply} reportable={reportable} isNew={isNewActivity(reply.createdAt, reference)} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }
@@ -100,28 +160,7 @@ function MessageThreadView({ threadId, pageSize }: { readonly threadId: string; 
       {state.status === "error" && <SafeErrorNotice error={state.error} onRetry={retry} retryLabel="Retry loading thread" />}
       {state.status === "ready" && (
         <>
-          <article aria-label="Root post" className="border border-primary p-3" data-testid="thread-root">
-            <PostBody post={state.data.post} reportable={reportable} />
-          </article>
-          <div>
-            <Link to={replyTo} className={`${BUTTON_CLASS} border-primary text-primary`}>
-              Reply to this thread
-            </Link>
-          </div>
-          <h2 className="text-lg text-text-bright">Replies</h2>
-          {state.data.replies.length === 0 ? (
-            <p role="status" data-testid="thread-empty">
-              No replies yet.
-            </p>
-          ) : (
-            <ol className="flex flex-col gap-2" aria-label="Replies">
-              {state.data.replies.map((reply) => (
-                <li key={reply.postId} className="border border-border p-3" data-testid="thread-reply">
-                  <PostBody post={reply} reportable={reportable} />
-                </li>
-              ))}
-            </ol>
-          )}
+          <ThreadTree data={state.data} reportable={reportable} replyTo={replyTo} />
           {state.data.page.hasMore && state.more.status !== "error" && (
             <div>
               <button

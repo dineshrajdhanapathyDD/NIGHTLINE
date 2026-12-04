@@ -10,6 +10,7 @@ import { FeatureProvider } from "../lib/state/feature";
 import { SessionProvider } from "../lib/state/session";
 import { TerminalProvider } from "../lib/state/terminal";
 import type { AppConfig } from "./config";
+import { entryMode } from "./ProfileRoute";
 import { buildRoutes } from "./routes";
 
 const BASE: AppConfig = {
@@ -50,6 +51,13 @@ describe("ProfileRoute", () => {
     expect(details.textContent).toContain("guest");
     expect(details.querySelector("time")?.getAttribute("datetime")).toBe(session.expiresAt);
     expect(details.textContent).toContain("UTC");
+    expect(details.textContent).toContain("Guest handle");
+  });
+
+  it("derives the entry mode from the server role only", () => {
+    expect(entryMode("guest")).toBe("Guest handle");
+    expect(entryMode("member")).toBe("Demo account");
+    expect(entryMode("moderator")).toBe("Demo account");
   });
 
   it("logs out, clears the session, and returns to the connection screen", async () => {

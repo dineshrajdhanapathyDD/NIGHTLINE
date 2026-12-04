@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import type { CommandError } from "../../lib/commands/model";
+import { BUTTON_CLASS, FIELD_CLASS } from "../community/SafeErrorNotice";
 
 export interface TerminalPromptProps {
   readonly value: string;
@@ -79,9 +80,9 @@ export function TerminalPrompt({ value, history, error, onChange, onSubmit }: Te
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          className="min-h-11 min-w-0 flex-1 border border-border bg-surface px-2 text-text-bright"
+          className={`${FIELD_CLASS} flex-1`}
         />
-        <button type="submit" className="inline-flex min-h-11 min-w-11 items-center border border-border px-3">
+        <button type="submit" className={BUTTON_CLASS}>
           Run
         </button>
       </div>

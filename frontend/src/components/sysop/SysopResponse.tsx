@@ -1,8 +1,10 @@
+import { useId } from "react";
 import { Link } from "react-router";
 import type { Citation, SysopResponse as SysopResponseData } from "../../lib/api/schemas";
 import { LOCAL_MODE_LABEL } from "../../lib/local/fallback";
 import { LINK_CLASS } from "../community/SafeErrorNotice";
 import { Timestamp } from "../community/Timestamp";
+import { TypingText, usePrefersReducedMotion } from "../fx";
 
 /**
  * Sysop answer display (design 8.6, 13.4; Requirements 7.4, 7.8, 8.8, 15.5).
@@ -71,60 +73,96 @@ export function splitAdvisory(answer: string): { advisory: boolean; text: string
 export interface SysopResponseProps {
   readonly response: SysopResponseData;
   readonly localMode: boolean;
+  /** Reveal the answer text with `TypingText` (visual only). Default false. */
+  readonly animate?: boolean;
 }
 
-export function SysopResponse({ response, localMode }: SysopResponseProps) {
-  const { advisory, text } = splitAdvisory(response.answer);
-  const modeClass = response.mode === "live" ? "border-primary text-primary" : "border-secondary text-secondary";
+/**
+ * Answer text. Assistive tech reads one stable, visually hidden copy of the
+ * full answer from the first render, so the polite log announces it once; the
+ * typed reveal beside it is `aria-hidden`. Reduced motion renders plain text.
+ */
+function AnswerText({ text, animate }: { readonly text: string; readonly animate: boolean }) {
+  const reduced = usePrefersReducedMotion();
+  const className = "whitespace-pre-wrap break-words text-text-bright";
+  if (!animate || reduced) {
+    return (
+      <p className={className} data-testid="sysop-answer">
+        {text}
+      </p>
+    );
+  }
   return (
-    <article aria-labelledby="sysop-answer-title" className="flex flex-col gap-3 border border-border p-3" data-testid="sysop-response">
-      <h2 id="sysop-answer-title" className="text-lg text-text-bright">
-        Sysop answer
-      </h2>
-      <div className="flex flex-wrap gap-2">
-        <span className={`border px-2 py-1 ${modeClass}`} data-testid="sysop-mode">
+    <p className={className}>
+      <span className="sr-only" data-testid="sysop-answer">
+        {text}
+      </span>
+      <span aria-hidden="true">
+        <TypingText text={text} charDelayMs={12} maxDurationMs={1200} testId="sysop-answer-typing" />
+      </span>
+    </p>
+  );
+}
+
+export function SysopResponse({ response, localMode, animate = false }: SysopResponseProps) {
+  const ids = useId();
+  const titleId = `${ids}-title`;
+  const sourcesId = `${ids}-sources`;
+  const { advisory, text } = splitAdvisory(response.answer);
+  const modeClass = response.mode === "live" ? "border-primary text-primary" : "border-warning text-warning";
+  return (
+    <article
+      aria-labelledby={titleId}
+      className="flex flex-col gap-2 border-l-2 border-primary bg-surface/60 py-2 pl-3 pr-2"
+      data-testid="sysop-response"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 id={titleId} className="font-bold text-primary [text-shadow:0_0_6px_var(--color-glow)]">
+          <span aria-hidden="true">SYSOP&gt;</span>
+          <span className="sr-only">Sysop answer</span>
+        </h3>
+        <span className={`border px-2 text-sm ${modeClass}`} data-testid="sysop-mode">
           {MODE_LABELS[response.mode]}
         </span>
         {localMode && (
-          <span className="border border-info px-2 py-1 text-info" data-testid="sysop-local">
+          <span className="border border-info px-2 text-sm text-info" data-testid="sysop-local">
             {LOCAL_MODE_LABEL}
           </span>
         )}
+        <span className="text-sm text-text-muted">
+          Observed at <Timestamp value={response.observedAt} />
+        </span>
       </div>
-      <p className="text-text-muted" data-testid="sysop-availability">
+      <p className="text-sm text-text-muted" data-testid="sysop-availability">
         {describeAvailability(response.availability)}
       </p>
-      <p className="text-text-muted">
-        Observed at <Timestamp value={response.observedAt} />
-      </p>
       {advisory && (
-        <p className="border-2 border-secondary px-3 py-2 font-bold text-secondary" data-testid="sysop-advisory">
+        <p className="border-2 border-warning px-3 py-2 font-bold text-warning" data-testid="sysop-advisory">
           {ADVISORY_LABEL}
         </p>
       )}
-      {text !== "" && (
-        <p className="whitespace-pre-wrap break-words text-text-bright" data-testid="sysop-answer">
-          {text}
-        </p>
-      )}
-      <section aria-labelledby="sysop-citations-title" className="flex flex-col gap-1">
-        <h3 id="sysop-citations-title" className="text-text-bright">
-          Citations
-        </h3>
+      {text !== "" && <AnswerText text={text} animate={animate} />}
+      <section aria-labelledby={sourcesId} className="flex flex-col">
+        <h4 id={sourcesId} className="text-sm tracking-widest text-warning">
+          SOURCES
+        </h4>
         {response.citations.length === 0 ? (
           <p className="text-text-muted" data-testid="sysop-no-citations">
             No posts were cited.
           </p>
         ) : (
-          <ul className="flex flex-col" aria-label="Cited discussions">
+          <ol className="flex flex-col" aria-label="Cited discussions">
             {response.citations.map((citation, index) => (
-              <li key={`${citation.postId ?? citation.threadId ?? citation.boardId}-${index}`}>
-                <Link to={citationHref(citation)} className={`${LINK_CLASS} break-words`}>
+              <li key={`${citation.postId ?? citation.threadId ?? citation.boardId}-${index}`} className="flex gap-2">
+                <span aria-hidden="true" className="min-h-11 py-3 text-text-muted">
+                  [{index + 1}]
+                </span>
+                <Link to={citationHref(citation)} className={`${LINK_CLASS} min-w-0 break-words`}>
                   {citationLabel(citation)}
                 </Link>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </section>
     </article>

@@ -93,7 +93,7 @@ export function StatusPanel() {
       )}
       {data !== null && error !== null && !pending && (
         <div className="flex flex-col gap-2" data-testid="status-stale">
-          <p role="alert" className="border border-secondary px-3 py-2 text-secondary">
+          <p role="alert" className="border border-warning px-3 py-2 text-warning">
             Refresh failed. Showing data observed at <Timestamp value={data.observedAt} />.
           </p>
           <SafeErrorNotice error={error} />
@@ -120,11 +120,71 @@ interface StatusDetailsProps {
   readonly localMode: boolean;
 }
 
-function Row({ label, children, testId }: { label: string; children: ReactNode; testId: string }) {
+/**
+ * Per-row health indicator, derived only from the shown value:
+ * - `ok`: a verified value from the latest successful response.
+ * - `info`: neutral facts that are neither healthy nor faulty (guest session, Local_Mode sample data).
+ * - `warn`: unverified (`UNAVAILABLE`) metrics, AI in fallback, or a degraded backend.
+ * - `fail`: the backend is not online, or the latest request failed.
+ */
+export type Indicator = "ok" | "info" | "warn" | "fail";
+
+export const INDICATORS: Record<Indicator, { readonly tag: string; readonly word: string; readonly className: string }> = {
+  ok: { tag: "[ OK ]", word: "OK", className: "text-primary" },
+  info: { tag: "[INFO]", word: "Info", className: "text-info" },
+  warn: { tag: "[WARN]", word: "Warning", className: "text-warning" },
+  fail: { tag: "[FAIL]", word: "Failed", className: "text-error" },
+};
+
+/** `ok` for a verified value, `warn` for `UNAVAILABLE`. */
+export function valueIndicator(text: string): Indicator {
+  return text === UNAVAILABLE ? "warn" : "ok";
+}
+
+export function aiIndicator(label: AiLabel): Indicator {
+  return label === "LIVE" ? "ok" : "warn";
+}
+
+/**
+ * Adjusts a value's indicator for context: after a failed refresh the shown
+ * values are stale (`ok` becomes `warn`); in Local_Mode they are sample data
+ * from the browser, not a live node (`ok` becomes `info`).
+ */
+export function rowIndicator(indicator: Indicator, lastRequestOk: boolean, localMode: boolean): Indicator {
+  if (indicator !== "ok") return indicator;
+  if (!lastRequestOk) return "warn";
+  return localMode ? "info" : "ok";
+}
+
+export function backendIndicator(status: SystemStatus, lastRequestOk: boolean, localMode: boolean): Indicator {
+  if (!lastRequestOk) return "fail";
+  if (localMode) return "info";
+  if (status.backend.status === "online") return "ok";
+  return status.backend.status === "degraded" ? "warn" : "fail";
+}
+
+function Row({
+  label,
+  indicator,
+  children,
+  testId,
+}: {
+  label: string;
+  indicator: Indicator;
+  children: ReactNode;
+  testId: string;
+}) {
+  const style = INDICATORS[indicator];
   return (
-    <div className="flex flex-wrap gap-x-3">
-      <dt className="text-text-muted">{label}</dt>
-      <dd className="break-words text-text-bright" data-testid={testId}>
+    <div className="flex flex-wrap items-baseline gap-x-3" data-indicator={indicator} data-testid={`${testId}-row`}>
+      <dt className="flex gap-x-3">
+        <span aria-hidden="true" className={`whitespace-pre font-bold ${style.className}`}>
+          {style.tag}
+        </span>
+        <span className="sr-only">{style.word}: </span>
+        <span className="text-text-muted">{label}</span>
+      </dt>
+      <dd className="min-w-0 break-words text-text-bright" data-testid={testId}>
         {children}
       </dd>
     </div>
@@ -132,38 +192,44 @@ function Row({ label, children, testId }: { label: string; children: ReactNode; 
 }
 
 function StatusDetails({ status, lastRequestOk, localMode }: StatusDetailsProps) {
+  const boards = countText(status, "boards");
+  const threads = countText(status, "threads");
+  const messages = countText(status, "messages");
+  const ai = aiLabel(status);
+  const version = status.version ?? UNAVAILABLE;
+  const fresh = (indicator: Indicator) => rowIndicator(indicator, lastRequestOk, localMode);
   return (
     <>
       <dl className="flex flex-col gap-1 border border-border bg-surface px-3 py-2" aria-label="System status values">
-        <Row label="BBS" testId="status-bbs">
+        <Row label="BBS" indicator={fresh("ok")} testId="status-bbs">
           {status.bbsName}
         </Row>
-        <Row label="Session" testId="status-session">
+        <Row label="Session" indicator={status.sessionHandle === null ? "info" : fresh("ok")} testId="status-session">
           {status.sessionHandle ?? "Guest"}
         </Row>
-        <Row label="Boards" testId="status-boards">
-          {countText(status, "boards")}
+        <Row label="Boards" indicator={fresh(valueIndicator(boards))} testId="status-boards">
+          {boards}
         </Row>
-        <Row label="Threads" testId="status-threads">
-          {countText(status, "threads")}
+        <Row label="Threads" indicator={fresh(valueIndicator(threads))} testId="status-threads">
+          {threads}
         </Row>
-        <Row label="Messages" testId="status-messages">
-          {countText(status, "messages")}
+        <Row label="Messages" indicator={fresh(valueIndicator(messages))} testId="status-messages">
+          {messages}
         </Row>
-        <Row label="AI" testId="status-ai">
-          {aiLabel(status)}
+        <Row label="AI" indicator={fresh(aiIndicator(ai))} testId="status-ai">
+          {ai}
         </Row>
-        <Row label="Backend" testId="status-backend">
+        <Row label="Backend" indicator={backendIndicator(status, lastRequestOk, localMode)} testId="status-backend">
           {backendLabel(status, lastRequestOk, localMode)}
         </Row>
-        <Row label="Server time" testId="status-server-time">
+        <Row label="Server time" indicator={fresh("ok")} testId="status-server-time">
           <Timestamp value={status.serverTime} />
         </Row>
-        <Row label="Observed at" testId="status-observed">
+        <Row label="Observed at" indicator={fresh("ok")} testId="status-observed">
           <Timestamp value={status.observedAt} />
         </Row>
-        <Row label="Version" testId="status-version">
-          {status.version ?? UNAVAILABLE}
+        <Row label="Version" indicator={fresh(valueIndicator(version))} testId="status-version">
+          {version}
         </Row>
       </dl>
       <div className="flex flex-col gap-1">

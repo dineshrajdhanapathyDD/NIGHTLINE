@@ -95,6 +95,51 @@ describe("status labels", () => {
   });
 });
 
+const indicator = (id: string) => screen.getByTestId(`${id}-row`).getAttribute("data-indicator");
+
+describe("status row indicators", () => {
+  it("shows [ OK ] only for verified values from a successful response", async () => {
+    renderPanel(withStatus(() => Promise.resolve(VERIFIED)));
+    await screen.findByText("BACKEND ONLINE");
+    for (const id of ["status-bbs", "status-session", "status-boards", "status-ai", "status-backend", "status-version"]) {
+      expect(indicator(id)).toBe("ok");
+    }
+    expect(screen.getByTestId("status-backend-row").textContent).toContain("[ OK ]");
+  });
+
+  it("marks UNAVAILABLE metrics as WARN and a degraded backend as WARN, never OK", async () => {
+    renderPanel(withStatus(() => Promise.resolve(DEGRADED)));
+    await screen.findByTestId("status-unavailable");
+    for (const id of ["status-boards", "status-threads", "status-messages", "status-ai", "status-version", "status-backend"]) {
+      expect(indicator(id)).toBe("warn");
+    }
+    expect(indicator("status-session")).toBe("info");
+  });
+
+  it("marks the backend FAIL and stale values WARN after a failed refresh", async () => {
+    const getSystemStatus = vi
+      .fn<ApiClient["getSystemStatus"]>()
+      .mockResolvedValueOnce(VERIFIED)
+      .mockRejectedValueOnce(serverError());
+    const user = renderPanel(withStatus(getSystemStatus));
+    await screen.findByText("BACKEND ONLINE");
+    await user.click(screen.getByRole("button", { name: "Refresh status" }));
+    await screen.findByTestId("status-stale");
+    expect(indicator("status-backend")).toBe("fail");
+    expect(screen.getByTestId("status-backend-row").textContent).toContain("[FAIL]");
+    expect(indicator("status-threads")).toBe("warn");
+  });
+
+  it("uses INFO instead of OK for Local_Mode sample data", async () => {
+    renderPanel(localClient(), { ...LOCAL_CONFIG, statusEnabled: true });
+    await screen.findByTestId("status-boards");
+    expect(indicator("status-boards")).toBe("info");
+    expect(indicator("status-backend")).toBe("info");
+    expect(indicator("status-ai")).toBe("warn");
+    expect(screen.queryAllByText("[ OK ]")).toHaveLength(0);
+  });
+});
+
 describe("StatusPanel", () => {
   it("shows every verified value with BACKEND ONLINE after a successful response", async () => {
     renderPanel(withStatus(() => Promise.resolve(VERIFIED)));

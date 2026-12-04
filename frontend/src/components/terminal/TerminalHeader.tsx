@@ -10,7 +10,7 @@ export interface TerminalHeaderProps {
   readonly onLogout: () => void;
 }
 
-const CONTROL = "inline-flex min-h-11 min-w-11 items-center justify-center border border-border px-3";
+const CONTROL = "nl-btn inline-flex min-h-11 min-w-11 items-center justify-center border border-border px-3";
 
 /** BBS identity, session handle/role, mode badge, CRT and logout controls (design 13.4; Requirement 2.14). */
 export function TerminalHeader({
@@ -22,10 +22,22 @@ export function TerminalHeader({
   onLogout,
 }: TerminalHeaderProps) {
   return (
-    <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2">
-      <p className="mr-auto text-lg font-bold text-primary">
-        NIGHTLINE BBS<span className="nl-cursor" aria-hidden="true">_</span>
-      </p>
+    <header className="nl-header flex flex-wrap items-center gap-3 border-b border-border px-4 py-2">
+      <div className="mr-auto flex min-w-0 flex-col">
+        <p className="text-lg font-bold text-primary">
+          <span aria-hidden="true" className="text-text-muted">
+            {"[:: "}
+          </span>
+          NIGHTLINE BBS
+          <span aria-hidden="true" className="text-text-muted">
+            {" ::]"}
+          </span>
+          <span className="nl-cursor" aria-hidden="true">
+            _
+          </span>
+        </p>
+        <p className="hidden text-xs tracking-widest text-text-muted sm:block">THE BBS FOR THE AI ERA</p>
+      </div>
       {localMode && (
         <span className="border border-info px-2 py-1 text-info" data-testid="local-mode-badge">
           LOCAL MODE
@@ -34,7 +46,7 @@ export function TerminalHeader({
       {session ? (
         <p className="text-text-bright" data-testid="session-identity">
           <span className="sr-only">Signed in as </span>
-          {session.handle} <span className="text-secondary">[{session.role}]</span>
+          {session.handle} <span className="text-warning">[{session.role}]</span>
         </p>
       ) : (
         <Link to="/enter" className={CONTROL}>

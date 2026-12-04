@@ -1,0 +1,118 @@
+/*
+ * Motion primitives (components/fx). Every animation here is skipped by the
+ * components themselves under reduced motion, and tokens.css shortens any
+ * remaining duration to 0.01 ms under prefers-reduced-motion.
+ */
+
+/* TypingText: the invisible full text reserves the final size, so typing never shifts layout. */
+.nl-typing {
+  display: inline-grid;
+}
+
+.nl-typing > .nl-typing-layer {
+  grid-area: 1 / 1;
+}
+
+.nl-typing > .nl-typing-ghost {
+  visibility: hidden;
+}
+
+/* BlinkingCursor: about 0.9 blinks per second. */
+.nl-blink {
+  animation: nl-fx-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes nl-fx-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ProgressBar indeterminate sweep. */
+.nl-progress-track {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  white-space: pre;
+}
+
+.nl-progress-sweep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: pre;
+  animation: nl-fx-sweep 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes nl-fx-sweep {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--nl-sweep-distance, 0));
+  }
+}
+
+/* TerminalToast entry. */
+.nl-toast-enter {
+  animation: nl-fx-toast-in 160ms ease-out both;
+}
+
+@keyframes nl-fx-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * PageTransition: two identical keyframes; switching the name restarts the
+ * animation without remounting the page. Ends at `transform: none` so no
+ * containing block is left behind for fixed descendants.
+ */
+.nl-page[data-phase="a"] {
+  animation: nl-fx-page-a 180ms ease-out both;
+}
+
+.nl-page[data-phase="b"] {
+  animation: nl-fx-page-b 180ms ease-out both;
+}
+
+@keyframes nl-fx-page-a {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    clip-path: inset(0 0 8% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+}
+
+@keyframes nl-fx-page-b {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    clip-path: inset(0 0 8% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-blink,
+  .nl-progress-sweep,
+  .nl-toast-enter,
+  .nl-page[data-phase] {
+    animation: none;
+  }
+}
