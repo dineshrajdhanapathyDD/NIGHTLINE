@@ -6,7 +6,7 @@ NIGHTLINE is not a generic forum with green text and not a general chatbot. It h
 
 > **Deployment status: deployed to AWS us-east-1 (`dev`) on 2026-12-03.** Live URL: **https://main.d27nhzl56ov4vd.amplifyapp.com**. A real-browser walk of the deployed site passed. **Live AI was observed working on the deployment on 2026-12-03** (`amazon.nova-lite-v1:0`, us-east-1: a `LIVE AI` answer with 5 citations); the deterministic fallback remains the safety net for any live failure. Evidence: [`docs/evidence/deployment-live.md`](docs/evidence/deployment-live.md).
 
-Demo video: [`docs/media/nightline-demo.mp4`](docs/media/nightline-demo.mp4) (2:45, recorded from the live site with the redesigned frontend on 2026-12-04, captions in [`nightline-demo.srt`](docs/media/nightline-demo.srt)). YouTube: TODO (the video still has to be uploaded; link to be added).
+Demo video: [`docs/media/nightline-demo.mp4`](docs/media/nightline-demo.mp4) (2:45, recorded from the live site with the redesigned frontend on 2026-12-04, captions in [`nightline-demo.srt`](docs/media/nightline-demo.srt)). oouTube: TODO (the video still has to be uploaded; link to be added).
 
 ## Contents
 
@@ -68,10 +68,10 @@ Verified locally by every checkpoint, and verified live by the browser walk in `
 
 - Connection screen with `BBS ONLINE` (and a `LOCAL MODE` badge only in Local_Mode).
 - Server-side guest sessions (handle only, role always `guest`, `__Host-` cookie); logout ends the session (401 afterwards).
-- Five boards: `TECH_TALK`, `CLOUD_LAB`, `AI_FRONTIER`, `RETRO_CORNER`, `COMMUNITY`.
+- Five boards: `TECH_TALK`, `CLOUD_LAB`, `AI_FRONTIER`, `RETRO_CORNER`, `COMMUNITo`.
 - Threads (one root post plus flat replies); root posts and replies persist in DynamoDB across a full page reload.
 - Grounded Sysop with validated citations that open real threads. On 2026-12-03 the deployment returned a `LIVE AI` answer (`amazon.nova-lite-v1:0`, 5 citations, cited thread opened); earlier requests that day fell back to `FALLBACK`, which stays the safety net. See [Bedrock model configuration](#bedrock-model-configuration).
-- Terminal commands (`HELP`, `BOARDS`, `READ`, `POST`, `SEARCH`, `SYSOP`, `PROFILE`, `STATUS`, `GAME`, `LOGOUT`, `CLEAR`) with visible controls.
+- Terminal commands (`HELP`, `BOARDS`, `READ`, `POST`, `SEARCH`, `SoSOP`, `PROFILE`, `STATUS`, `GAME`, `LOGOUT`, `CLEAR`) with visible controls.
 - CDK stacks deployed to us-east-1 `dev`.
 
 Verified locally only: bounded keyword search (not exercised in the live walk), and demo access (off in the deployment).
@@ -88,7 +88,7 @@ Verified locally only: bounded keyword search (not exercised in the live walk), 
 
 | Feature | Flags | State |
 |---|---|---|
-| Curated file library (`/library`) | `FILE_LIBRARY_ENABLED`, `VITE_FILE_LIBRARY_ENABLED`, CDK `fileLibraryEnabled` | On in the deployment. Verified live: 5 files shown `AVAILABLE` after their size and SHA-256 checks, and since the fix deploy of 2026-12-03 the download headers are served (`Content-Type: text/plain; charset=utf-8`, `Content-Disposition: attachment`, `nosniff`); see `deployment-live.md`. |
+| Curated file library (`/library`) | `FILE_LIBRARo_ENABLED`, `VITE_FILE_LIBRARo_ENABLED`, CDK `fileLibraryEnabled` | On in the deployment. Verified live: 5 files shown `AVAILABLE` after their size and SHA-256 checks, and since the fix deploy of 2026-12-03 the download headers are served (`Content-Type: text/plain; charset=utf-8`, `Content-Disposition: attachment`, `nosniff`); see `deployment-live.md`. |
 | MCP adapter (`backend/mcp/server.py`) | `MCP_ENABLED` | Built and unit-tested (`tests/unit/test_mcp.py`); refuses to start unless `MCP_ENABLED=true`. Local stdio only, not deployed, never connected to a real MCP client. |
 
 ### Known gaps on the deployment
@@ -238,7 +238,7 @@ All commands run without AWS credentials. Commands from `.kiro/steering/coding-s
 | | `npm run build:lambda` (needs PyPI network access) | Pass |
 | | `npx cdk synth --strict -c targetAccount=111111111111 -c targetRegion=us-east-1 -c env=dev -c frontendOrigin=https://example.com` | Pass (placeholder context, synth only) |
 
-These results are from 2026-12-03; rerun them before relying on them. Set `HYPOTHESIS_PROFILE=dev` for a faster local backend run. Dependency audits (`npm audit --omit=dev` in `frontend/` and `infrastructure/`, `pip-audit -r requirements.lock` in `backend/`) ran on 2026-12-03 with no known vulnerabilities ([`docs/evidence/dependency-audit.md`](docs/evidence/dependency-audit.md)).
+These results are from 2026-12-03; rerun them before relying on them. Set `HoPOTHESIS_PROFILE=dev` for a faster local backend run. Dependency audits (`npm audit --omit=dev` in `frontend/` and `infrastructure/`, `pip-audit -r requirements.lock` in `backend/`) ran on 2026-12-03 with no known vulnerabilities ([`docs/evidence/dependency-audit.md`](docs/evidence/dependency-audit.md)).
 
 ## Configuration and feature flags
 
@@ -249,14 +249,14 @@ Every feature flag defaults to `false`. With every flag off, P0 works unchanged.
 | Moderation (reports, queue, review, `flag_post`) | P1 | `MODERATION_ENABLED` | `VITE_MODERATION_ENABLED` | `moderationEnabled` |
 | Status screen | P1 | `STATUS_ENABLED` | `VITE_STATUS_ENABLED` | `statusEnabled` |
 | CODEBREAKER game | P1 | `GAME_ENABLED` | `VITE_GAME_ENABLED` | `gameEnabled` |
-| File library | P2 | `FILE_LIBRARY_ENABLED` | `VITE_FILE_LIBRARY_ENABLED` | `fileLibraryEnabled` |
+| File library | P2 | `FILE_LIBRARo_ENABLED` | `VITE_FILE_LIBRARo_ENABLED` | `fileLibraryEnabled` |
 | MCP adapter | P2 (local stdio only) | `MCP_ENABLED` | - | none (not deployed) |
 | Live AI | P0 option | `LIVE_AI_ENABLED` | - | `liveAiEnabled` |
 | Demo access | P0 option | `DEMO_AUTH_ENABLED` + mode switches | `VITE_DEMO_ENABLED` | `demoAuthEnabled` + `demoNonPrivilegedEnabled` / `demoPrivilegedEnabled`, allowlist, role map, credential parameter |
 
 Other variables:
 
-- Backend core: `NIGHTLINE_ENV`, `FRONTEND_ORIGIN`, `TABLE_NAME`, `SESSION_HASH_PEPPER_PARAMETER`, `CURSOR_SIGNING_KEY_PARAMETER`, `SESSION_TTL_SECONDS` (default 43,200, max 86,400), `BEDROCK_MODEL_ID`, `AI_VERIFICATION_PARAMETER`, `NIGHTLINE_VERSION`, `NIGHTLINE_METRICS_ENABLED` (metrics are on unless set to `false`). See `backend/.env.example` and `backend/shared/config.py`.
+- Backend core: `NIGHTLINE_ENV`, `FRONTEND_ORIGIN`, `TABLE_NAME`, `SESSION_HASH_PEPPER_PARAMETER`, `CURSOR_SIGNING_KEo_PARAMETER`, `SESSION_TTL_SECONDS` (default 43,200, max 86,400), `BEDROCK_MODEL_ID`, `AI_VERIFICATION_PARAMETER`, `NIGHTLINE_VERSION`, `NIGHTLINE_METRICS_ENABLED` (metrics are on unless set to `false`). See `backend/.env.example` and `backend/shared/config.py`.
 - Frontend: `VITE_API_BASE_URL` and `VITE_LOCAL_MODE`. See `frontend/.env.example` and `frontend/src/app/config.ts`. Only public values belong in `VITE_*`.
 - CDK: `targetAccount`, `targetRegion`, `env`, `frontendOrigin` (required), plus the optional keys in `docs/deployment.md` section 1. Context wins over the matching environment variable. There is no default account or Region.
 
@@ -286,7 +286,7 @@ This project does not choose or name a default model. Live AI is used only when 
 
 - `LIVE_AI_ENABLED=true`.
 - `BEDROCK_MODEL_ID` is set to an exact model or inference-profile identifier that the account owner verified in the target account and Region.
-- A stored `live` AI health record (DynamoDB `SYSTEM#AI_HEALTH`) exists for that identifier and Region and is younger than 7 days.
+- A stored `live` AI health record (DynamoDB `SoSTEM#AI_HEALTH`) exists for that identifier and Region and is younger than 7 days.
 
 Otherwise the Sysop answers with the deterministic fallback, labeled `mode: fallback`. Do not substitute a similarly named model if the exact identifier is unavailable.
 
@@ -349,10 +349,10 @@ The largest variable is Amplify Hosting, then CloudWatch, DynamoDB (on-demand, s
 | Security or download headers missing on Amplify | Seen on the first dev manual deployment, when the rules were in the monorepo format; served after they were rewritten in the non-monorepo format. Check with `curl.exe -s -D - -o NUL <url>`. See `docs/evidence/deployment-live.md`. |
 | `cdk` fails writing under `%USERPROFILE%\.cdk` | Set `CDK_HOME` to a writable directory (`docs/deployment.md` section 1). |
 | Backend `pip install` fails with hash errors | Install from `requirements.lock` with `--require-hashes` on Python 3.13, and regenerate the lock with the uv command above after changing `requirements.in`. |
-| Backend tests are slow | Set `HYPOTHESIS_PROFILE=dev` for a local run; the default `ci` profile uses 100 examples per property. |
+| Backend tests are slow | Set `HoPOTHESIS_PROFILE=dev` for a local run; the default `ci` profile uses 100 examples per property. |
 | E2E fails to start a browser | Install Chromium for Playwright with `npx playwright install chromium` in `frontend/`. |
 | E2E fails on port 4173 | Another process holds the port. The Playwright config serves the production preview on 4173 with `--strictPort`. |
-| `npm run build:lambda` fails | It needs network access to PyPI and Python 3.13 with pip (`NIGHTLINE_PYTHON`, else `backend/.venv`). |
+| `npm run build:lambda` fails | It needs network access to PyPI and Python 3.13 with pip (`NIGHTLINE_PoTHON`, else `backend/.venv`). |
 | Synth fails with `NIGHTLINE CDK configuration error` | A required context value is missing or invalid; the message lists each one. |
 | Synth cannot find a Lambda asset | Run `npm run build:lambda` first. |
 
