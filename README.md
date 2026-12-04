@@ -6,7 +6,7 @@ NIGHTLINE is not a generic forum with green text and not a general chatbot. It h
 
 > **Deployment status: deployed to AWS us-east-1 (`dev`) on 2026-12-03.** Live URL: **https://main.d27nhzl56ov4vd.amplifyapp.com**. A real-browser walk of the deployed site passed. **Live AI was observed working on the deployment on 2026-12-03** (`amazon.nova-lite-v1:0`, us-east-1: a `LIVE AI` answer with 5 citations); the deterministic fallback remains the safety net for any live failure. Evidence: [`docs/evidence/deployment-live.md`](docs/evidence/deployment-live.md).
 
-Demo video: [`docs/media/nightline-demo.mp4`](docs/media/nightline-demo.mp4) (2:35, recorded from the live site on 2026-12-03, captions in [`nightline-demo.srt`](docs/media/nightline-demo.srt)). YouTube: TODO (the video still has to be uploaded; link to be added).
+Demo video: [`docs/media/nightline-demo.mp4`](docs/media/nightline-demo.mp4) (2:45, recorded from the live site with the redesigned frontend on 2026-12-04, captions in [`nightline-demo.srt`](docs/media/nightline-demo.srt)). YouTube: TODO (the video still has to be uploaded; link to be added).
 
 ## Contents
 
@@ -50,12 +50,12 @@ npx playwright test -c playwright.live.config.ts --reporter=list
 
 ## Screenshots
 
-Taken from the live deployment on 2026-12-03 by the demo recording (`frontend/scripts/media/`). All nine images, the video, and how to regenerate them are listed in [`docs/media/README.md`](docs/media/README.md).
+Taken from the live deployment on 2026-12-04 by the demo recording (`frontend/scripts/media/`). All ten images, the video, and how to regenerate them are listed in [`docs/media/README.md`](docs/media/README.md).
 
 | Connection screen | Tech Talk thread |
 |---|---|
 | ![Connection screen showing BBS ONLINE](docs/media/01-connection.png) | ![A TECH_TALK thread with flat replies](docs/media/03-thread.png) |
-| **Sysop answer (`LIVE AI`, 5 citations)** | **Terminal commands (`BOARDS`, `SEARCH serverless`)** |
+| **Sysop answer (`LIVE AI`, 5 sources)** | **Terminal commands (`BOARDS`, `SEARCH serverless`)** |
 | ![Sysop answer with the LIVE AI badge and citations](docs/media/05-sysop-answer.png) | ![Search results and the command transcript](docs/media/06-terminal-commands.png) |
 
 ## Feature status

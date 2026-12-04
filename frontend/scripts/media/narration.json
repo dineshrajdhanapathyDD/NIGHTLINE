@@ -4,21 +4,21 @@
   "segments": [
     {
       "id": "intro",
-      "action": "Open / on the live site, turn CRT effects off, wait for BBS ONLINE. Screenshot 01-connection.png.",
+      "action": "Open / on the live site with CRT effects on, let the connection BootSequence finish, wait for BBS ONLINE. Screenshot 01-connection.png.",
       "screenshot": "01-connection.png",
       "text": "This is NIGHTLINE, a resurrection of the dial-up bulletin board system, built for Kiroween 2026 in the Resurrection category. It is running live on AWS. The connection screen dials in and reports BBS online."
     },
     {
       "id": "guest-entry",
-      "action": "Click Enter BBS, type a unique guest handle, click Enter as guest. Lands on Boards. Screenshot 02-boards.png.",
+      "action": "Click Enter BBS, type a unique guest handle on the logon card, click Enter as guest. Open Terminal to show the main menu, then pick Boards from the menu. Screenshot 02-boards.png.",
       "screenshot": "02-boards.png",
-      "text": "Callers enter as a guest with a handle. No password, no profile, no avatar. There are five fixed boards, chosen by people. No feed and no ranking."
+      "text": "Callers log on as a guest with a handle. No password, no profile, no avatar. The main menu lists every area, and there are five fixed boards, chosen by people. No feed and no ranking."
     },
     {
       "id": "thread",
       "action": "Open Tech Talk, then open the first thread. Screenshot 03-thread.png.",
       "screenshot": "03-thread.png",
-      "text": "Here is Tech Talk. Each thread is one root post with flat replies, read in posting order."
+      "text": "Here is Tech Talk. Each thread is one root post with flat replies, indented one level under the root and read in posting order."
     },
     {
       "id": "compose",
@@ -33,8 +33,9 @@
     },
     {
       "id": "sysop-ask",
-      "action": "Open Sysop, type What is everyone discussing today? and click Ask the Sysop. Wait for the answer; if the badge is FALLBACK, ask once more.",
-      "text": "Next, the System Operator. I ask: what is everyone discussing today? The Sysop can only call read-only tools that retrieve NIGHTLINE posts, within a fixed budget."
+      "action": "Open Sysop, let the console boot and the SYSOP LINK indicator settle (screenshot 10-sysop-console.png), click the TRENDING shortcut. Wait for the answer; if the badge is FALLBACK, ask once more.",
+      "screenshot": "10-sysop-console.png",
+      "text": "Next, the Sysop console. Its link indicator shows whether live AI is verified. I press the TRENDING shortcut: what is everyone discussing today? The Sysop can only use read-only tools that retrieve NIGHTLINE posts."
     },
     {
       "id": "sysop-answer",
@@ -45,24 +46,24 @@
     },
     {
       "id": "citation",
-      "action": "Click the first citation; the cited thread opens.",
-      "text": "Opening a citation goes straight to the cited thread."
+      "action": "Click the first link under SOURCES; the cited thread opens.",
+      "text": "Each source links to a real post and opens the cited thread."
     },
     {
       "id": "commands",
-      "action": "Type BOARDS in the Command field and press Enter, then SEARCH serverless. Screenshot 06-terminal-commands.png.",
+      "action": "On the cited thread (a page with the shell prompt; the Sysop console has its own), type BOARDS in the Command field and press Enter, then SEARCH serverless. Screenshot 06-terminal-commands.png.",
       "screenshot": "06-terminal-commands.png",
       "text": "Every screen also has a terminal command. BOARDS lists the boards. SEARCH serverless runs a bounded keyword search: a fixed number of index queries, no table scan, and it says when results may be incomplete."
     },
     {
       "id": "status",
-      "action": "Open Status. Screenshot 07-status.png.",
+      "action": "Open Status and wait for the [ OK ] / [WARN] indicators. Screenshot 07-status.png.",
       "screenshot": "07-status.png",
-      "text": "The status screen shows only values the server can verify. Anything it cannot verify reads unavailable."
+      "text": "The status screen marks a value OK only when the server verified it. Anything it cannot verify reads unavailable, with a warning."
     },
     {
       "id": "codebreaker",
-      "action": "Open Game (CODEBREAKER). Screenshot 08-codebreaker.png.",
+      "action": "Open Game (CODEBREAKER door frame). Screenshot 08-codebreaker.png.",
       "screenshot": "08-codebreaker.png",
       "text": "CODEBREAKER is the door game, a code-guessing game that runs in the browser."
     },

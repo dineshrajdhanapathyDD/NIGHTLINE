@@ -34,7 +34,6 @@ interface TimelineEntry {
 }
 
 const GAP_MS = 600;
-const QUESTION = "What is everyone discussing today?";
 const STAMP = new Date().toISOString();
 const HANDLE = `demo_${Date.now().toString(36)}`.slice(0, 20);
 const ROOT_TITLE = `Demo post ${STAMP.slice(0, 16).replace("T", " ")} UTC`;
@@ -70,11 +69,12 @@ function slideHtml(title: string, body: string): string {
   const escape = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escape(title)}</title>
 <style>
-  body { margin: 0; background: #0a0f0a; color: #c8f7d0; font-family: "JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, monospace; }
+  /* Values from src/styles/palette.ts (bg, text, primary, textMuted, textBright, border). */
+  body { margin: 0; background: #050907; color: #83c99a; font-family: "JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, monospace; }
   main { padding: 48px 40px; }
-  h1 { color: #33ff66; font-size: 30px; margin: 0 0 8px; }
-  p { color: #8fb89a; margin: 0 0 24px; }
-  pre { color: #e8f0e8; font-size: 15px; line-height: 1.55; border: 1px solid #3a8a4f; padding: 20px; white-space: pre; }
+  h1 { color: #39ff78; font-size: 30px; margin: 0 0 8px; text-shadow: 0 0 6px rgba(57, 255, 120, 0.35); }
+  p { color: #789782; margin: 0 0 24px; }
+  pre { color: #e6f2ea; font-size: 15px; line-height: 1.55; border: 1px solid #3a8f57; padding: 20px; white-space: pre; }
 </style></head><body><main><h1>${escape(title)}</h1><p>NIGHTLINE BBS - slide, not the live site</p><pre>${escape(body)}</pre></main></body></html>`;
 }
 
@@ -120,16 +120,18 @@ test("record NIGHTLINE demo", async ({ page }) => {
     await input.press("Enter");
   };
 
-  // Scanlines blur after video compression (docs/demo-script.md), so the
-  // recording starts with the persisted CRT preference set to off.
-  if (process.env.NIGHTLINE_MEDIA_CRT !== "on") {
-    await page.addInitScript(() => window.localStorage.setItem("nightline:ui:crt", "off"));
-  }
-  observed.crtEffects = process.env.NIGHTLINE_MEDIA_CRT === "on" ? "on" : "off";
+  // CRT effects are on by default (the redesigned look is part of the demo).
+  // Set NIGHTLINE_MEDIA_CRT=off if scanlines make text hard to read after compression.
+  const crt = process.env.NIGHTLINE_MEDIA_CRT === "off" ? "off" : "on";
+  await page.addInitScript((value) => window.localStorage.setItem("nightline:ui:crt", value), crt);
+  observed.crtEffects = crt;
 
   await segment("intro", async (seg) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "NIGHTLINE BBS" })).toBeVisible();
+    await expect(page.getByTestId("terminal-shell")).toHaveAttribute("data-crt", crt);
+    // Let the modem BootSequence play out (it finishes within 1.5 s).
+    await expect(page.getByTestId("connection-lines")).toHaveAttribute("data-state", "done");
     await expect(page.getByTestId("connection-status")).toHaveAttribute("data-status", "online");
     await expect(page.getByTestId("local-mode-badge")).toHaveCount(0);
     await page.waitForTimeout(1500);
@@ -137,12 +139,21 @@ test("record NIGHTLINE demo", async ({ page }) => {
   });
 
   await segment("guest-entry", async (seg) => {
-    await page.getByRole("button", { name: "Enter BBS" }).click();
+    await page.getByRole("button", { name: "Enter BBS" }).first().click();
+    await expect(page.getByRole("heading", { level: 2, name: "Guest entry" })).toBeVisible();
     await page.getByLabel("Handle", { exact: true }).pressSequentially(HANDLE, { delay: 60 });
     await page.getByRole("button", { name: "Enter as guest" }).click();
     await expect(page).toHaveURL(/\/boards$/);
     await expect(page.getByTestId("session-identity")).toContainText(`${HANDLE} [guest]`);
+    // Show the BBS main menu, then pick Boards from it.
+    await nav().getByRole("link", { name: "Terminal", exact: true }).click();
+    const menu = page.getByRole("navigation", { name: "Main menu" });
+    await expect(menu).toBeVisible();
+    await page.waitForTimeout(2500);
+    await menu.getByRole("link", { name: "Boards", exact: true }).click();
+    await expect(page).toHaveURL(/\/boards$/);
     await expect(page.getByRole("link", { name: "Tech Talk", exact: true })).toBeVisible();
+    await expect(page.getByTestId("board-tag")).toHaveCount(5);
     await shot(page, seg.screenshot);
   });
 
@@ -186,49 +197,59 @@ test("record NIGHTLINE demo", async ({ page }) => {
     observed.persistedAfterReload = true;
   });
 
+  // Answers accumulate in the console transcript; the newest one is last.
   const modes: string[] = [];
+  const responses = () => page.getByTestId("sysop-response");
+  const latest = () => responses().last();
+  const sources = () => latest().getByRole("list", { name: "Cited discussions" }).locator('a[href^="/threads/"]');
   const ask = async () => {
-    await page.locator('textarea[name="question"]').fill(QUESTION);
-    await page.getByRole("button", { name: "Ask the Sysop" }).click();
-    await expect(page.getByTestId("sysop-response")).toBeVisible({ timeout: 45_000 });
-    const mode = ((await page.getByTestId("sysop-mode").textContent()) ?? "").trim();
+    const before = await responses().count();
+    await page.getByRole("button", { name: /^TRENDING\b/ }).click();
+    await expect(responses()).toHaveCount(before + 1, { timeout: 45_000 });
+    await expect(page.getByTestId("sysop-typing")).toHaveCount(0);
+    const mode = ((await latest().getByTestId("sysop-mode").textContent()) ?? "").trim();
     modes.push(mode);
     return mode;
   };
-  await segment("sysop-ask", async () => {
+  await segment("sysop-ask", async (seg) => {
     await nav().getByRole("link", { name: "Sysop" }).click();
     await expect(page).toHaveURL(/\/sysop$/);
+    await expect(page.getByTestId("sysop-boot")).toHaveAttribute("data-state", "done");
+    await expect(page.getByTestId("sysop-welcome")).toBeVisible();
+    await expect(page.getByTestId("sysop-link-label")).not.toHaveText("CHECKING...");
+    observed.sysopLink = ((await page.getByTestId("sysop-link-label").textContent()) ?? "").trim();
+    await page.waitForTimeout(1500);
+    await shot(page, seg.screenshot);
     const first = await ask();
-    if (first !== "LIVE AI") {
-      // Cold start: ask once more before the screenshot.
-      const previous = page.getByTestId("sysop-response");
-      await page.locator('textarea[name="question"]').fill(QUESTION);
-      await page.getByRole("button", { name: "Ask the Sysop" }).click();
-      await previous.waitFor({ state: "detached", timeout: 10_000 }).catch(() => undefined);
-      await expect(page.getByTestId("sysop-response")).toBeVisible({ timeout: 45_000 });
-      modes.push(((await page.getByTestId("sysop-mode").textContent()) ?? "").trim());
+    const firstSources = await sources().count();
+    observed.sysopFirstCitations = firstSources;
+    if (first !== "LIVE AI" || firstSources === 0) {
+      // Cold start (FALLBACK) or a no-match answer: ask once more before the screenshot.
+      await ask();
     }
     observed.sysopModes = modes;
-    observed.sysopAvailability = ((await page.getByTestId("sysop-availability").textContent()) ?? "").trim();
-    await page.getByTestId("sysop-response").scrollIntoViewIfNeeded();
+    observed.sysopAvailability = ((await latest().getByTestId("sysop-availability").textContent()) ?? "").trim();
+    await latest().scrollIntoViewIfNeeded();
   });
 
   const shownMode = () => modes[modes.length - 1] ?? "";
   await segment(
     "sysop-answer",
     async (seg) => {
-      const citations = page.getByRole("list", { name: "Cited discussions" }).locator('a[href^="/threads/"]');
-      const citationCount = await citations.count();
+      const citationCount = await sources().count();
       observed.sysopModeShown = shownMode();
       observed.sysopCitations = citationCount;
       expect(citationCount).toBeGreaterThan(0);
+      // Wait for the typed reveal to finish (capped at 1.2 s) before the screenshot.
+      await page.waitForTimeout(1500);
+      await latest().scrollIntoViewIfNeeded();
       await shot(page, seg.screenshot);
     },
     () => (shownMode() === "LIVE AI" ? "sysop-answer-live" : "sysop-answer"),
   );
 
   await segment("citation", async () => {
-    const first = page.getByRole("list", { name: "Cited discussions" }).locator('a[href^="/threads/"]').first();
+    const first = sources().first();
     observed.citationOpened = (await first.getAttribute("href")) ?? "";
     await first.click();
     await expect(page.getByTestId("thread-root")).toBeVisible();
@@ -252,9 +273,11 @@ test("record NIGHTLINE demo", async ({ page }) => {
     await nav().getByRole("link", { name: "Status" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "System Status" })).toBeVisible();
     await expect(page.getByTestId("status-ai")).not.toHaveText("");
+    await expect(page.getByTestId("status-bbs-row")).toHaveAttribute("data-indicator", /.+/);
     const values: string[] = [];
     for (const id of ["status-boards", "status-threads", "status-messages", "status-ai", "status-backend", "status-version"]) {
-      values.push(`${id}=${((await page.getByTestId(id).textContent()) ?? "").trim()}`);
+      const indicator = (await page.getByTestId(`${id}-row`).getAttribute("data-indicator")) ?? "";
+      values.push(`${id}=${((await page.getByTestId(id).textContent()) ?? "").trim()} [${indicator}]`);
     }
     observed.status = values;
     await shot(page, seg.screenshot);
@@ -262,6 +285,7 @@ test("record NIGHTLINE demo", async ({ page }) => {
 
   await segment("codebreaker", async (seg) => {
     await nav().getByRole("link", { name: "Game" }).click();
+    await expect(page.getByTestId("game-frame")).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: "NIGHTLINE CODEBREAKER" })).toBeVisible();
     await shot(page, seg.screenshot);
   });

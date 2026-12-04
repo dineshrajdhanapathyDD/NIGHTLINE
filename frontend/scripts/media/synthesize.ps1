@@ -11,15 +11,21 @@
   Polly synthesize-speech is the only AWS call. It creates no resources.
   Plain text is passed as --text file://... so no shell quoting touches it.
 
+  -Only limits synthesis to the listed segment ids (a segment's -live clip is
+  included with it). Durations for the other clips are kept from the existing
+  durations.json, and their clips must already exist in out/clips.
+
 .EXAMPLE
   # from frontend/
   $env:AWS_REGION = "us-east-1"
   .\scripts\media\synthesize.ps1 -FfmpegBin "C:\path\to\ffmpeg\bin"
+  .\scripts\media\synthesize.ps1 -Only guest-entry,status
 #>
 [CmdletBinding()]
 param(
   [string]$FfmpegBin = $env:NIGHTLINE_FFMPEG_BIN,
-  [string]$Region = $(if ($env:AWS_REGION) { $env:AWS_REGION } else { "" })
+  [string]$Region = $(if ($env:AWS_REGION) { $env:AWS_REGION } else { "" }),
+  [string[]]$Only = @()
 )
 $ErrorActionPreference = "Stop"
 
@@ -37,8 +43,14 @@ $narration = Get-Content -Raw -Encoding UTF8 (Join-Path $here "narration.json") 
 $voice = $narration.voice
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
+# `powershell -File` passes "a,b" as one string; accept both forms.
+$Only = @($Only | ForEach-Object { $_ -split "," } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$known = @($narration.segments | ForEach-Object { $_.id })
+foreach ($id in $Only) { if ($known -notcontains $id) { throw "narration.json has no segment $id" } }
+
 $jobs = @()
 foreach ($segment in $narration.segments) {
+  if ($Only.Count -gt 0 -and $Only -notcontains $segment.id) { continue }
   $jobs += [pscustomobject]@{ Clip = $segment.id; Text = $segment.text }
   if ($segment.PSObject.Properties.Name -contains "liveText") {
     $jobs += [pscustomobject]@{ Clip = "$($segment.id)-live"; Text = $segment.liveText }
@@ -46,6 +58,21 @@ foreach ($segment in $narration.segments) {
 }
 
 $durations = [ordered]@{}
+$previousPath = Join-Path $out "durations.json"
+if ($Only.Count -gt 0) {
+  # Keep the measured durations of clips that are not re-synthesized.
+  if (-not (Test-Path $previousPath)) { throw "-Only needs an existing durations.json; run a full synthesis first." }
+  $previous = (Get-Content -Raw -Encoding UTF8 $previousPath | ConvertFrom-Json).durations
+  foreach ($segment in $narration.segments) {
+    $clipIds = @($segment.id)
+    if ($segment.PSObject.Properties.Name -contains "liveText") { $clipIds += "$($segment.id)-live" }
+    foreach ($clipId in $clipIds) {
+      if ($Only -contains $segment.id) { $durations[$clipId] = $null; continue }
+      if (-not (Test-Path (Join-Path $clips "$clipId.mp3"))) { throw "Missing clip $clipId.mp3; synthesize it too." }
+      $durations[$clipId] = $previous.$clipId
+    }
+  }
+}
 $characters = 0
 foreach ($job in $jobs) {
   $mp3 = Join-Path $clips "$($job.Clip).mp3"
